@@ -1,0 +1,1461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>LOGIC BURGER</title>
+<style>
+:root{--cy:#22e6ff;--navy:#0b1b33;--navy2:#12284a;--warm:#ffb703;--orange:#fb8500;--red:#e63946;--cream:#fff3d6;--brown:#5a2d0c;--green:#2fbf71;--bbh:150px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%;font-family:'Trebuchet MS','Segoe UI',system-ui,sans-serif;color:#3b1d08;background:#ffb703;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button{font-family:inherit;cursor:pointer}
+#app{position:fixed;inset:0;background:radial-gradient(circle at 20% 0,#ffd166 0,#ffb703 35%,#fb8500 100%)}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column}
+.hidden{display:none!important}
+/* ---------- generic buttons ---------- */
+.btn{border:0;border-radius:18px;padding:12px 22px;font-size:18px;font-weight:800;color:#fff;background:#7a2e0e;box-shadow:0 5px 0 #3f1805;margin:6px}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #3f1805}
+.btn.big{font-size:26px;padding:16px 44px}
+.btn.orange{background:linear-gradient(#ff9f1c,#fb5607);box-shadow:0 5px 0 #a73a03}
+.btn.green{background:linear-gradient(#52d681,#1f9e55);box-shadow:0 5px 0 #136b39}
+.btn.cyan{background:var(--navy);color:var(--cy);border:2px solid var(--cy);box-shadow:0 0 12px rgba(34,230,255,.5)}
+.btn.sm{padding:8px 14px;font-size:18px}
+.btn:disabled{opacity:.45;filter:grayscale(.5)}
+.link{background:none;border:0;color:#7a2e0e;text-decoration:underline;margin-top:8px}
+/* ---------- menu ---------- */
+#menu{align-items:center;justify-content:center;text-align:center;overflow:auto;padding:16px}
+.logo{font-size:clamp(34px,9vw,68px);font-weight:900;color:#fff;text-shadow:0 4px 0 #a73a03,0 8px 14px rgba(0,0,0,.3);letter-spacing:2px}
+.tag{font-size:clamp(14px,3.6vw,22px);font-weight:700;color:#5a2d0c;margin-bottom:6px}
+#menuBurger{height:190px;display:flex;align-items:flex-end;justify-content:center;margin:6px 0 10px}
+/* ---------- day select ---------- */
+#days{padding:14px;overflow:auto}
+.dhead{display:flex;align-items:center;gap:10px}
+.dhead h2{margin:0;font-size:28px;color:#fff;text-shadow:0 3px 0 #a73a03}
+#dayGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:12px}
+.dcard{background:var(--cream);border-radius:18px;padding:12px;box-shadow:0 5px 0 rgba(0,0,0,.2);text-align:center;border:0;color:#3b1d08;position:relative}
+.dcard b{display:block;font-size:22px}
+.dcard small{display:block;margin-top:4px;font-weight:700;color:#8a4b14}
+.dcard.lock{opacity:.5;filter:grayscale(.7)}
+.dcard .chips{margin-top:6px;display:flex;gap:4px;justify-content:center;flex-wrap:wrap}
+.chip{background:var(--navy);color:var(--cy);border-radius:10px;padding:2px 7px;font-size:12px;font-weight:800;border:1px solid var(--cy)}
+/* ---------- game scene (LANDSCAPE, designed at >= 760x420 logical px, scaled to fit) ---------- */
+#game{inset:auto;left:0;top:0;transform-origin:0 0;background:linear-gradient(#7db9e0 0,#bfe0d0 22%,#f4dba6 48%,#e0aa66 100%);overflow:hidden}
+#scene{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.tree{position:absolute;border-radius:50%;filter:blur(8px)}
+.t1{left:-4%;top:6%;width:240px;height:240px;background:radial-gradient(circle at 40% 40%,#5fb85a,#2e7a3a 70%)}
+.t2{left:38%;top:0;width:300px;height:200px;background:radial-gradient(circle at 50% 40%,#79c96a,#3d8a45 70%);opacity:.75}
+.t3{right:-3%;top:4%;width:260px;height:260px;background:radial-gradient(circle at 50% 40%,#5cb35a,#2f7a3c 70%)}
+.lights{position:absolute;left:0;right:0;top:38px;height:26px;background:radial-gradient(circle at 14px 16px,#fff2b0 0 4px,#ffd24a 5px,rgba(255,210,74,0) 11px) 0 0/44px 26px repeat-x;filter:drop-shadow(0 0 5px #ffcf4a)}
+.lights:before{content:"";position:absolute;left:-5%;right:-5%;top:4px;height:22px;border-top:2px solid #6b4a2a;border-radius:50%}
+#topbar,#main{position:relative;z-index:1}
+
+/* ---------- HUD top bar ---------- */
+#topbar{height:36px;flex:0 0 36px;display:flex;align-items:center;gap:6px;padding:0 10px;background:linear-gradient(rgba(8,22,46,.94),rgba(8,22,46,.75));border-bottom:2px solid rgba(34,230,255,.5)}
+.brand{font-weight:900;line-height:.95;color:#ffcf4a;font-size:11px;letter-spacing:1px;text-shadow:0 2px 0 #7a2e0e;margin-right:4px}
+.hud{display:flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:12px;font-weight:900;font-size:15px;color:#fff;background:linear-gradient(#123a6c,#0a2040);border:2px solid #25d0f0;box-shadow:0 0 8px rgba(34,230,255,.45),inset 0 0 6px rgba(34,230,255,.18);white-space:nowrap;font-family:inherit}
+.coinI{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:radial-gradient(#ffe066,#f2a900);color:#8a5200;border:2px solid #ffd24a;font-size:12px;box-shadow:inset 0 -2px 3px rgba(0,0,0,.25)}
+.hearts{gap:1px;padding:0 8px}
+.hearts span{color:#ff3b5c;font-size:18px;line-height:1;text-shadow:0 0 6px rgba(255,59,92,.7)}
+.hearts span.off{color:#4d5f80;text-shadow:none}
+#hintBtn{cursor:pointer;margin-left:auto;background:linear-gradient(#ffd24a,#f2a900);color:#5a2d0c;border-color:#fff3b0;box-shadow:0 0 10px rgba(255,210,74,.7)}
+#hintBtn b{background:#5a2d0c;color:#ffe28a;border-radius:8px;padding:0 6px;font-size:13px}
+#hintBtn.dim{filter:grayscale(.7) brightness(.8);box-shadow:none}
+.menuBtn{cursor:pointer;font-size:17px;padding:0 10px}
+
+/* ---------- main layout ---------- */
+#main{flex:1;min-height:0;display:flex;gap:8px;padding:6px 8px}
+#left{flex:0 0 272px;display:flex;flex-direction:column;gap:6px;min-height:0}
+#play{flex:1;min-width:0;display:flex;flex-direction:column;position:relative;min-height:0}
+.gpanel{background:linear-gradient(#143a66,#0d2748);border:2px solid #3b82b4;border-radius:14px;padding:5px 8px 7px;box-shadow:0 5px 12px rgba(0,0,0,.3);color:#dff9ff}
+.gpanel h4{margin:0 0 3px;font-size:11px;letter-spacing:1.5px;color:#3d5368}
+.none{color:#a9c7da;font-size:13px;padding:6px}
+
+/* ---------- LOGIC PAD (always visible, never scrolls) ---------- */
+#logicpad{flex:1 1 0;min-height:0;background:linear-gradient(#0d2646,#071731);border:2px solid var(--cy);box-shadow:0 0 18px rgba(34,230,255,.4),inset 0 0 22px rgba(34,230,255,.1);color:#dff9ff;border-radius:16px;padding:6px 8px;display:flex;flex-direction:column;gap:5px;overflow:hidden}
+#logicpad.shake{animation:shake .4s}
+.ph{display:flex;align-items:center;justify-content:space-between;flex:0 0 20px;color:#8ff3ff;font-size:14px;letter-spacing:2px;text-shadow:0 0 8px var(--cy)}
+.ph small{font-size:11px;color:#8fb7c9;letter-spacing:0;text-shadow:none;font-weight:800}
+.expr{flex:1 1 auto;min-height:54px;background:linear-gradient(#0a2247,#061431);border:2px solid #2b86a6;border-radius:12px;padding:4px 6px;display:flex;flex-wrap:wrap;gap:0 7px;align-items:center;align-content:center;justify-content:center;text-align:center;overflow:hidden;box-shadow:inset 0 0 14px rgba(34,230,255,.15)}
+.expr .ph2{font-size:13px;color:#6f9db1}
+.tk{font-weight:900;line-height:1.15}
+.tk.ing{position:relative}.tk.gt{color:#fff;text-shadow:0 0 8px rgba(34,230,255,.6)}.tk.par{color:var(--cy)}
+.expr.l .tk.ing{font-size:30px}.expr.l .tk.gt{font-size:17px}.expr.l .tk.par{font-size:26px}
+.expr.m .tk.ing{font-size:24px}.expr.m .tk.gt{font-size:14px}.expr.m .tk.par{font-size:21px}
+.expr.s .tk.ing{font-size:19px}.expr.s .tk.gt{font-size:12px}.expr.s .tk.par{font-size:17px}
+.tk.ing.ex:after{content:"🚫";position:absolute;right:-6px;bottom:-4px;font-size:.62em}
+.expr.ok{border-color:#3dff9a;box-shadow:0 0 14px rgba(61,255,154,.6),inset 0 0 14px rgba(61,255,154,.15)}
+.crow{display:grid;grid-template-columns:1fr 38px 38px;gap:5px;flex:0 0 38px}
+.check{border:0;border-radius:12px;font-size:15px;font-weight:900;color:#06101f;background:linear-gradient(#4df0ff,#12b8d6);box-shadow:0 0 12px rgba(34,230,255,.7),0 3px 0 #0a6d82;letter-spacing:.5px;font-family:inherit;padding:0}
+.check:active{transform:translateY(2px)}
+.check.done{background:#2fbf71;color:#fff;box-shadow:none}
+.irow{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;flex:0 0 40px}
+.grow{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;flex:0 0 auto}
+.pb{border:2px solid var(--cy);background:linear-gradient(#10375e,#0a2342);color:#dff9ff;border-radius:10px;font-size:22px;font-weight:800;min-width:0;height:40px;padding:0;line-height:1;box-shadow:0 0 6px rgba(34,230,255,.3);font-family:inherit}
+.pb small{display:block;font-size:8px;font-weight:700;color:#9fc3d3;margin-top:1px}
+.pb.gate{height:32px;font-size:12px;color:var(--cy);border-radius:16px}
+.pb.sm{height:auto;font-size:16px}
+.pb:active{background:#164a78}.pb:disabled{opacity:.35}
+.pmsg{flex:1;background:var(--navy2);border-radius:12px;padding:10px;line-height:1.5;font-size:13px;display:flex;flex-direction:column;justify-content:center;text-align:center}
+/* feedback card (floats over the burger area so the pad never has to scroll) */
+#fbCard{display:none;position:absolute;left:6px;right:6px;bottom:84px;z-index:8;background:#071731;border:2px solid var(--cy);border-radius:12px;padding:6px 26px 6px 10px;color:#dff9ff;font-size:12px;line-height:1.35;box-shadow:0 6px 18px rgba(0,0,0,.5);animation:popin .25s}
+#fbCard.ok{border-color:#3dff9a;background:#0e3b2a}
+#fbCard.bad{border-color:#ff6b81;background:#2b1020}
+#fbCard .cmp{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:3px 0}
+#fbCard code{display:block;font-size:15px;background:#06101f;border-radius:6px;padding:2px 6px;color:#fff;margin-top:1px;font-family:inherit}
+#fbCard .rule{color:#ffe28a;font-weight:800}
+#fbCard .fx{position:absolute;right:3px;top:1px;background:none;border:0;color:#fff;font-size:16px;padding:4px}
+
+/* ---------- WAITING SHELF (bottom-left) + PACK / SERVE ---------- */
+#shelfPanel{flex:0 0 auto;background:linear-gradient(#eef2f5,#b4c0ca);border-color:#8da0b0;color:#27384a}
+.shrow{display:flex;gap:6px;align-items:stretch}
+#shelf{flex:1;min-width:0;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:linear-gradient(#59616b,#2d3239);border-radius:8px;padding:5px 4px 3px;box-shadow:inset 0 4px 8px rgba(0,0,0,.5);align-items:end}
+.slot{display:flex;flex-direction:column;align-items:center;min-width:0;border:2px solid transparent;border-radius:8px;cursor:pointer;padding:1px 0}
+.slot .bx{width:100%;height:36px;background:linear-gradient(#ffe08a,#e0a132);border-radius:6px 6px 3px 3px;border:2px solid #b8741a;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 2px 0 #8a560f;overflow:hidden;line-height:1}
+.slot .bi{font-size:12px;word-break:break-all;text-align:center}
+.slot .bx2{font-size:8px;color:#a1121f;font-weight:900}
+.slot .no{margin-top:2px;background:#ffd24a;color:#5a2d0c;font-weight:900;font-size:10px;border-radius:5px;padding:0 4px;border:1px solid #b8741a}
+.slot.empty{cursor:default}.slot.empty .bx{background:#7d8791;border-color:#5f6a75;box-shadow:none;opacity:.35}.slot.empty .no{background:transparent;border-color:transparent;color:#9aa5b0}
+.slot.sel{border-color:#52d681;background:rgba(82,214,129,.28);box-shadow:0 0 8px rgba(82,214,129,.9)}
+.slot.match .no{background:#ff9f1c;color:#fff;animation:pulse 1.4s infinite}
+.acts{flex:0 0 84px;display:flex;flex-direction:column;gap:5px}
+.abtn{flex:1;border:0;border-radius:11px;font-size:14px;font-weight:900;color:#fff;display:flex;align-items:center;justify-content:center;gap:3px;line-height:1;font-family:inherit;padding:0;min-height:34px}
+#packBtn{background:linear-gradient(#ffa62b,#f2640a);box-shadow:0 3px 0 #a73a03}
+#serveBtn{background:linear-gradient(#5fe08c,#1f9e55);box-shadow:0 3px 0 #136b39}
+.abtn:active{transform:translateY(2px)}
+.abtn:disabled{opacity:.45;filter:grayscale(.4)}
+
+/* ---------- STREET: customers walk in and wait at the counter ---------- */
+#street{flex:1 1 0;min-height:0;position:relative;overflow:hidden}
+#hint{position:absolute;top:2px;left:2px;right:2px;z-index:5;background:rgba(255,248,214,.96);border-left:6px solid var(--orange);border-radius:10px;padding:5px 10px;font-weight:800;font-size:13px;box-shadow:0 3px 8px rgba(0,0,0,.2);color:#3b1d08;pointer-events:none}
+#hint.tut{background:#fff3b0;border-left-color:#f4a000;animation:pulse 1.6s infinite}
+.cust{position:absolute;left:0;bottom:2px;width:60px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;will-change:transform}
+.cpat{width:56px;height:9px;border-radius:6px;background:rgba(0,0,0,.35);border:1.5px solid #fff;overflow:hidden}
+.cpat i{display:block;height:100%;width:100%;background:#2fbf71}
+.csp{position:relative;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-size:34px;border:3px solid #fff;box-shadow:0 3px 6px rgba(0,0,0,.3)}
+.cm{position:absolute;right:-8px;bottom:-4px;font-size:15px;background:#fff;border-radius:50%;width:22px;height:22px;display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.cnum{position:absolute;left:-8px;bottom:-6px;font-size:11px;font-weight:900;color:#fff;background:rgba(10,25,50,.85);border-radius:8px;padding:0 6px;border:1px solid #fff}
+.cust.walk .csp{animation:walkbob .38s infinite}
+.cust.f .csp{box-shadow:0 0 0 3px #ff9f1c,0 0 14px rgba(255,159,28,.95)}
+.cust.f .cnum{background:#ff9f1c}
+.cust.angry .csp{animation:shake .3s infinite}
+#bubble{position:absolute;bottom:76px;left:0;width:max-content;max-width:340px;min-width:120px;background:#fff;border-radius:16px;padding:6px 11px;box-shadow:0 4px 0 rgba(0,0,0,.12),0 6px 14px rgba(0,0,0,.2);z-index:3;visibility:hidden}
+#bubble:after{content:"";position:absolute;bottom:-9px;left:var(--tail,30px);transform:translateX(-50%);border:9px solid transparent;border-top-color:#fff;border-bottom:0}
+#bubble.pop{animation:popin .3s}
+#quote{font-size:14px;font-weight:900;line-height:1.25;color:#2a1405}
+#hintIcons{display:none;gap:6px;align-items:center;font-size:20px;margin-top:3px;padding-top:3px;border-top:2px dashed #f0c36a}
+#hintIcons .hl{font-size:14px}
+#hintIcons .hsym{font-size:21px;font-weight:900;color:#12284a;line-height:1.2}
+.gs{color:#0a8fb0;font-size:.85em;margin:0 1px}
+#hintIcons .hi{position:relative}
+#hintIcons .hi.no:after{content:"🚫";position:absolute;right:-6px;bottom:-4px;font-size:13px}
+
+/* ---------- COUNTER: burger stage + ingredient tray ---------- */
+#counter{flex:0 0 auto;background:linear-gradient(#d79a55 0,#b87634 10px,#9a5f27 100%);border-top:4px solid #f0bb78;border-radius:12px 12px 0 0;box-shadow:0 -6px 14px rgba(0,0,0,.2);display:flex;flex-direction:column}
+#stage{flex:0 0 116px;height:116px;min-height:0;position:relative;overflow:visible}
+#tip{position:absolute;left:0;right:0;top:34%;text-align:center;color:#fff3d0;font-weight:900;font-size:15px;text-shadow:0 2px 0 rgba(0,0,0,.35);pointer-events:none}
+.griddle{position:absolute;left:12%;right:12%;bottom:2px;height:24px;border-radius:12px;background:linear-gradient(#7b828a,#3b4047);box-shadow:0 5px 0 #1d2024,inset 0 3px 3px rgba(255,255,255,.3)}
+.griddle:after{content:"♨ ♨ ♨";position:absolute;top:-16px;left:0;right:0;text-align:center;opacity:.35;letter-spacing:14px;animation:steam 2s infinite;color:#fff}
+#paper{padding:12px 24px 10px;background:repeating-linear-gradient(45deg,#fff 0 10px,#ffe3e3 10px 20px);border-radius:10px 10px 4px 4px;margin-bottom:0;box-shadow:0 4px 8px rgba(0,0,0,.3);min-width:200px;display:flex;justify-content:center;align-items:flex-end;position:absolute;left:50%;bottom:0;transform:translateX(-50%) scale(var(--bs,.6));transform-origin:bottom center}
+#clearBtn{position:absolute;right:8px;bottom:8px;width:38px;height:38px;border:0;border-radius:11px;background:#8d99ae;box-shadow:0 3px 0 #566074;font-size:18px;color:#fff;padding:0}
+#clearBtn:active{transform:translateY(2px)}#clearBtn:disabled{opacity:.4}
+#tray{margin:0 auto 6px;width:calc(100% - 16px);max-width:500px;background:linear-gradient(#6b727c,#3a3f47);border:3px solid #8b939e;border-radius:14px;padding:5px 7px;box-shadow:0 6px 12px rgba(0,0,0,.4),inset 0 2px 3px rgba(255,255,255,.25)}
+#ings{display:flex;gap:5px;justify-content:center}
+.ib{flex:1 1 0;max-width:64px;min-width:0;height:54px;border-radius:11px;border:2px solid #20242a;background:linear-gradient(#2a2f36,#1b1f24);box-shadow:inset 0 3px 6px rgba(0,0,0,.6),0 2px 0 rgba(255,255,255,.2);font-size:26px;line-height:1.1;position:relative;color:#fff;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:inherit}
+.ib small{font-size:9px;font-weight:900;color:#ffe9b0}
+.ib.on{border-color:#52d681;box-shadow:inset 0 0 12px rgba(82,214,129,.6),0 0 10px rgba(82,214,129,.7)}
+.ib:active{transform:scale(.94)}
+.ib .q{position:absolute;top:-6px;right:-5px;background:var(--red);color:#fff;border-radius:9px;font-size:10px;padding:0 5px;font-weight:900}
+.ib .ban{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);font-size:34px;opacity:.92;pointer-events:none;filter:drop-shadow(0 0 3px #000)}
+/* burger layers */
+.burger{display:flex;flex-direction:column-reverse;align-items:center;gap:0}
+.burger.packing{animation:packit .42s forwards}
+.L{flex:0 0 auto}.L.pop{animation:layerin .4s cubic-bezier(.3,1.6,.5,1)}
+.buntop{width:152px;height:54px;border-radius:80px 80px 14px 14px;background:radial-gradient(circle at 28% 38%,#fff9 2px,transparent 3px),radial-gradient(circle at 52% 26%,#fff9 2px,transparent 3px),radial-gradient(circle at 74% 40%,#fff9 2px,transparent 3px),radial-gradient(circle at 40% 55%,#fff9 2px,transparent 3px),linear-gradient(#f2a83b,#cf7a1c);box-shadow:inset 0 -5px 6px rgba(0,0,0,.15)}
+.bunbot{width:146px;height:26px;border-radius:6px 6px 22px 22px;background:linear-gradient(#f0b25a,#c9741a)}
+.l-veg{width:162px;height:16px;border-radius:12px;background:radial-gradient(circle at 10px 12px,#53c04a 8px,transparent 9px) 0 0/22px 16px repeat-x,#3a9f3a}
+.l-beef{width:150px;height:24px;border-radius:14px;background:linear-gradient(#7a3b1d,#4b1f0d);box-shadow:inset 0 3px 3px rgba(255,255,255,.15)}
+.l-chicken{width:150px;height:24px;border-radius:14px;background:linear-gradient(#f1b35a,#c97b27);box-shadow:inset 0 3px 3px rgba(255,255,255,.3)}
+.l-egg{width:166px;height:11px;border-radius:12px 12px 14px 14px;background:linear-gradient(#fff3a8,#ffd84a);box-shadow:0 2px 0 rgba(0,0,0,.08)}
+.l-cheese{width:152px;height:12px;background:#ffcd29;clip-path:polygon(0 0,100% 0,100% 60%,80% 100%,64% 60%,0 60%)}
+.l-sauce{width:124px;height:9px;border-radius:6px 6px 10px 10px;background:linear-gradient(#ff5a36,#c2200c)}
+@keyframes walkbob{0%,100%{transform:translateY(0) rotate(-5deg)}50%{transform:translateY(-5px) rotate(5deg)}}
+/* rotate-your-phone overlay */
+#rotate{position:fixed;inset:0;z-index:300;background:radial-gradient(circle,#12345f,#06101f);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:20px;font-weight:800;gap:10px;padding:20px}
+#rotate .ri{font-size:84px;animation:rot 2.2s infinite ease-in-out}
+#rotate small{font-size:14px;font-weight:600;opacity:.8}
+@keyframes rot{0%,30%{transform:rotate(0)}70%,100%{transform:rotate(-90deg)}}
+
+/* ---------- overlays ---------- */
+#modalWrap{position:fixed;inset:0;background:rgba(20,8,0,.62);display:grid;place-items:center;z-index:100;padding:10px}
+#modalBox{background:var(--cream);border-radius:22px;padding:18px;max-width:560px;width:100%;max-height:92vh;overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.5);animation:popin .3s;text-align:center}
+#modalBox.wide{max-width:680px}
+#modalBox h2{margin:0 0 8px;font-size:26px}
+#modalBox.dark{background:var(--navy);color:#dff9ff;border:2px solid var(--cy)}
+#banner{position:fixed;left:0;right:0;top:34%;text-align:center;font-size:clamp(26px,7vw,52px);font-weight:900;color:#fff;text-shadow:0 4px 0 #0006,0 0 18px #000a;pointer-events:none;opacity:0;z-index:90;transform:scale(.6)}
+#banner.show{animation:bannerIn 1.4s forwards}
+#banner.bad{color:#ffd0d0}
+#toast{position:fixed;left:50%;bottom:calc(var(--bbh) + 56px);transform:translateX(-50%);background:#000c;color:#fff;border-radius:16px;padding:8px 16px;font-weight:800;z-index:95;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
+#toast.show{opacity:1}
+.coin{position:fixed;font-size:26px;z-index:99;pointer-events:none;transform:translate(-50%,-50%);opacity:1}
+.stat{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0}
+.stat div{background:#fff;border-radius:12px;padding:8px;font-weight:800;text-align:left;display:flex;justify-content:space-between}
+.bars{text-align:left;margin:10px 0}
+.bar{display:flex;align-items:center;gap:8px;margin:5px 0;font-weight:800;font-size:14px}
+.bar b{width:54px}.bar i{flex:1;height:12px;background:#e8d5ae;border-radius:8px;overflow:hidden}.bar i u{display:block;height:100%;background:linear-gradient(90deg,#22e6ff,#2fbf71)}
+.lesson{text-align:left;background:#fff;border-radius:12px;padding:10px 14px;line-height:1.6;font-weight:700}
+.unlock{margin:12px 0;padding:12px;border-radius:16px;background:var(--navy);color:var(--cy);border:2px solid var(--cy);font-weight:900;animation:glow 1.4s infinite;box-shadow:0 0 18px rgba(34,230,255,.5)}
+.unlock .big{font-size:42px}
+.gcard{background:#fff;border-radius:14px;padding:10px;margin:8px 0;text-align:left}
+.dark .gcard{background:#10264a}
+.gh{font-size:20px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.gsym{color:#ffd24a;font-size:24px}.gform{margin-left:auto;background:#06101f;border:1px solid var(--cy);border-radius:8px;padding:1px 8px;font-size:15px;color:#fff;font-family:inherit}.gh span{color:var(--cy);font-size:15px;font-weight:900}
+.tt{border-collapse:collapse;margin-top:6px}.tt th,.tt td{border:1px solid #2b6b86;padding:3px 10px;text-align:center}
+.cmpbox{background:#10264a;border:1px solid var(--cy);border-radius:12px;padding:8px;margin:10px 0;text-align:left}
+.badge{font-size:70px}
+/* ---------- animations ---------- */
+@keyframes popin{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes layerin{from{transform:translateY(-40px) scale(.6);opacity:0}to{transform:none;opacity:1}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,183,3,.0)}50%{box-shadow:0 0 0 6px rgba(255,183,3,.5)}}
+@keyframes glow{0%,100%{filter:brightness(1)}50%{filter:brightness(1.35)}}
+@keyframes bannerIn{0%{opacity:0;transform:scale(.6)}15%{opacity:1;transform:scale(1.08)}25%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-30px) scale(1)}}
+@keyframes packit{0%{transform:scale(1)}50%{transform:scale(.8,.5);filter:brightness(1.2)}100%{transform:translate(-120px,120px) scale(.2);opacity:0}}
+@keyframes steam{0%,100%{opacity:.15;transform:translateY(0)}50%{opacity:.5;transform:translateY(-6px)}}
+.shakeApp{animation:shake .4s}
+/* ---------- players / profile / leaderboard ---------- */
+input{-webkit-user-select:text;user-select:text}
+.chipP{position:absolute;top:8px;right:10px;border:2px solid #7a2e0e;background:#fff3d6;color:#5a2d0c;border-radius:16px;padding:6px 14px;font-weight:800;font-size:15px;box-shadow:0 3px 0 #3f1805;font-family:inherit;z-index:2}
+.stallSign{display:inline-block;background:linear-gradient(#8a5a2b,#5e3a18);color:#ffe9b0;font-weight:900;letter-spacing:1px;padding:5px 16px;border-radius:10px;border:2px solid #3b2410;font-size:clamp(14px,3.4vw,20px);box-shadow:0 4px 8px rgba(0,0,0,.3);margin:4px 0}
+.mrow{display:flex;flex-wrap:wrap;justify-content:center}
+.inp{font-size:20px;font-weight:800;padding:10px 14px;border-radius:14px;border:3px solid #7a2e0e;width:100%;max-width:300px;text-align:center;font-family:inherit;background:#fff;color:#3b1d08}
+.avrow{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:8px 0}
+.avc{font-size:26px;width:46px;height:46px;border-radius:14px;border:3px solid #d9b36a;background:#fff;padding:0}
+.avc.on{border-color:#2fbf71;background:#e7ffee;box-shadow:0 0 8px rgba(47,191,113,.7)}
+.regErr{color:#c1121f;font-weight:800;min-height:20px}
+.tabs{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:6px 0}
+.tab{border:2px solid var(--cy);background:#0f2a4a;color:#dff9ff;border-radius:14px;padding:6px 12px;font-weight:800;font-family:inherit;font-size:14px}
+.tab.on{background:var(--cy);color:#06101f}
+.lbwrap{max-height:46vh;overflow:auto;text-align:left}
+.lbrow{display:flex;align-items:center;gap:8px;background:#10264a;border:1px solid #2b6b86;border-radius:12px;padding:6px 10px;margin:5px 0;width:100%;color:#dff9ff;font-family:inherit;text-align:left}
+.lbrow.me{border-color:#ffd24a;background:#3a3410;box-shadow:0 0 10px rgba(255,210,74,.5)}
+.lbrow .rk{width:36px;font-weight:900;font-size:18px;text-align:center}
+.lbrow .av{font-size:26px}
+.lbrow .nm{flex:1;min-width:0;display:flex;flex-direction:column}
+.lbrow .nm small,.lbrow .vl small{font-size:11px;opacity:.7}
+.lbrow .vl{display:flex;flex-direction:column;text-align:right}
+.lbrow .vl b{color:#7fe8ff;font-size:16px}
+.lbgap{text-align:center;opacity:.6}
+.run{background:#fff;border-radius:10px;padding:4px 10px;margin:4px 0;text-align:left;font-size:13px;font-weight:700}
+#modalBox:not(.dark) .none{color:#9a7a4a}
+.brand{max-width:104px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-height:420px){#menuBurger{display:none}}
+
+/* ---------- guided tutorial (spotlight / coach marks) ---------- */
+#coach{position:fixed;inset:0;z-index:85;pointer-events:none}
+#coach .cb{position:fixed;background:rgba(5,12,30,.66);pointer-events:auto}
+#cHole{position:fixed;pointer-events:auto;background:transparent}
+#cRing{position:fixed;border:3px solid #ffd24a;border-radius:14px;box-shadow:0 0 0 3px rgba(255,210,74,.35),0 0 18px 4px rgba(255,210,74,.9);animation:ringp 1.1s infinite;pointer-events:none}
+@keyframes ringp{0%,100%{opacity:1}50%{opacity:.55}}
+#cFinger{position:fixed;font-size:30px;line-height:1;pointer-events:none;animation:fing .7s infinite;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
+@keyframes fing{0%,100%{margin-top:0}50%{margin-top:-9px}}
+#cCard{position:fixed;width:min(250px,56vw);background:#fff8e0;border:3px solid #ff9f1c;border-radius:16px;padding:7px 12px 9px;box-shadow:0 8px 24px rgba(0,0,0,.55);pointer-events:auto;color:#3b1d08}
+#cCard.pop{animation:popin .25s}
+.cmentor{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:900;color:#a73a03;letter-spacing:.5px}
+#cBar{height:6px;border-radius:4px;background:#e8d5ae;margin:4px 0 6px;overflow:hidden}
+#cBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff9f1c,#fb5607);transition:width .3s}
+#cText{font-size:14px;font-weight:800;line-height:1.35}
+.ccrow{display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:8px}
+#cNext{border:0;border-radius:12px;background:linear-gradient(#52d681,#1f9e55);color:#fff;font-weight:900;padding:7px 14px;font-size:14px;box-shadow:0 3px 0 #136b39;font-family:inherit}
+#cNext:active{transform:translateY(2px)}
+#cSkip{font-size:11px;background:none;border:0;color:#8a4b14;text-decoration:underline;font-family:inherit;margin-left:auto;padding:4px}
+
+/* ---------- responsive (menus + pop-ups on short landscape phones) ---------- */
+@media (max-height:520px){
+  .logo{font-size:34px}.tag{font-size:13px;margin-bottom:2px}
+  #menuBurger{height:84px;transform:scale(.5);transform-origin:bottom center;margin:0}
+  #menu .btn{padding:8px 20px;font-size:16px}#menu .btn.big{font-size:20px;padding:8px 36px}
+  .dcard{padding:8px}.dcard b{font-size:16px}
+  #modalBox{padding:10px 14px}#modalBox h2{font-size:20px;margin-bottom:4px}
+  .stat{grid-template-columns:repeat(3,1fr);margin:6px 0}.stat div{padding:4px 8px;font-size:12px}
+  .unlock{margin:6px 0;padding:6px}.unlock .big{font-size:26px}
+  .lesson{font-size:13px;padding:6px 10px}.btn{padding:8px 14px;font-size:15px}.btn.big{font-size:20px}
+  .badge{font-size:40px}.bars{margin:4px 0}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- MAIN MENU -->
+  <section id="menu" class="screen">
+    <button id="menuChip" class="chipP" onclick="openProfile('menu')" title="My profile"></button>
+    <div class="logo">🍔 LOGIC BURGER</div>
+    <div class="tag">Cook. Think. Connect. Serve.</div>
+    <div class="stallSign" id="stallName"></div>
+    <div id="menuBurger"><div class="burger" id="menuB"></div></div>
+    <button class="btn big orange" onclick="go('days')">▶ PLAY</button>
+    <div class="mrow">
+      <button class="btn cyan" onclick="openBoard('menu')">🏆 LEADERBOARD</button>
+      <button class="btn cyan" onclick="openProfile('menu')">👤 PROFILE</button>
+      <button class="btn cyan" onclick="openGuide()">📖 GUIDE</button>
+    </div>
+    <div><button class="btn sm" id="sndBtn" onclick="toggleSound()">🔊</button><button class="btn sm" onclick="toggleFS()" title="Fullscreen">⛶</button></div>
+  </section>
+  <!-- DAY SELECT -->
+  <section id="days" class="screen hidden">
+    <div class="dhead"><button class="btn sm" onclick="go('menu')">◀</button><h2>SELECT DAY</h2><span style="flex:1"></span><button class="btn sm cyan" onclick="openBoard('menu')">🏆</button></div>
+    <div id="dayCont"></div>
+    <div id="dayGrid"></div>
+  </section>
+  <!-- GAME -->
+  <section id="game" class="screen hidden">
+    <div id="scene"><i class="tree t1"></i><i class="tree t2"></i><i class="tree t3"></i><div class="lights"></div></div>
+    <div id="topbar">
+      <div class="brand" id="brand">LOGIC<br>BURGER</div>
+      <div class="hud" id="moneyPill"></div>
+      <div class="hud" id="dayPill">DAY 1</div>
+      <div class="hud" id="timePill">⏱ 1:30</div>
+      <div class="hud hearts" id="repPill" title="Restaurant reputation"></div>
+      <button class="hud" id="hintBtn" onclick="useHint()" title="Pay to show the logic expression (with symbols ∧ ∨ ¬ ⊕) in the bubble">💡 HINT</button>
+      <button class="hud menuBtn" onclick="openPause()" title="Menu">☰</button>
+    </div>
+    <div id="main">
+      <div id="left">
+        <div id="logicpad"></div>
+        <div class="gpanel" id="shelfPanel"><h4>WAITING SHELF</h4>
+          <div class="shrow">
+            <div id="shelf"></div>
+            <div class="acts">
+              <button class="abtn" id="packBtn" onclick="pack()" title="Wrap the burger and put it on the shelf">📦 PACK</button>
+              <button class="abtn" id="serveBtn" onclick="serve()" title="Serve the selected shelf burger to the customer">🛎 SERVE</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="play">
+        <div id="street">
+          <div id="hint"></div>
+          <div id="bubble"><div id="quote"></div><div id="hintIcons"></div></div>
+        </div>
+        <div id="counter">
+          <div id="stage"><div class="griddle"></div><div id="tip"></div><div id="paper"><div class="burger" id="burger"></div></div>
+            <button id="clearBtn" onclick="clearBurger()" title="Throw away the current burger">🗑</button></div>
+          <div id="tray"><div id="ings"></div></div>
+        </div>
+        <div id="fbCard"></div>
+      </div>
+    </div>
+  </section>
+</div>
+<div id="modalWrap" class="hidden"><div id="modalBox"></div></div>
+<div id="banner"></div>
+<div id="rotate" class="hidden"><div class="ri">📱</div><div>Please rotate your device<br>to <b>landscape</b> to play</div><small>(or make the window wider)</small></div>
+<div id="toast"></div>
+<div id="coach" class="hidden">
+  <div class="cb" id="cbT"></div><div class="cb" id="cbB"></div><div class="cb" id="cbL"></div><div class="cb" id="cbR"></div>
+  <div id="cHole"></div><div id="cRing"></div><div id="cFinger">👆</div>
+  <div id="cCard">
+    <div class="cmentor"><span>👨‍🍳 CHEF MENTOR</span><span id="cStep"></span></div>
+    <div id="cBar"><i></i></div>
+    <div id="cText"></div>
+    <div class="ccrow"><button id="cNext" onclick="coachNext()">Got it ▶</button><button id="cSkip" onclick="coachSkip()">Skip tutorial</button></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* =====================================================================
+   LOGIC BURGER — Cook. Think. Connect. Serve.
+   Sections: DATA · BOOLEAN ENGINE · ORDER GENERATOR · AUDIO · STATE ·
+             RENDERING · LOGIC PAD · COOKING · SERVING · DAY FLOW · MENUS
+   ===================================================================== */
+
+/* ===================== DATA ===================== */
+const ING = {
+  bread:{e:'🍞',n:'Bread'}, chicken:{e:'🍗',n:'Chicken'}, beef:{e:'🥩',n:'Beef'},
+  egg:{e:'🍳',n:'Egg'}, cheese:{e:'🧀',n:'Cheese'}, veg:{e:'🥬',n:'Veg'}, sauce:{e:'🥫',n:'Sauce'}
+};
+const WORD = {chicken:'chicken',beef:'beef',egg:'egg',cheese:'cheese',veg:'vegetables',sauce:'sauce'};
+const GATE_NAME = {and:'AND',or:'OR',not:'NOT',nand:'NAND',nor:'NOR',xor:'XOR'};
+const GATE_ORDER = ['and','or','not','nand','nor','xor'];
+const RULE = {
+  and:'AND = BOTH required.', or:'OR = AT LEAST ONE (one or both).', not:'NOT = DO NOT INCLUDE.',
+  nand:'NAND = NOT BOTH (it is NOT + AND).', nor:'NOR = NEITHER (it is NOT + OR).', xor:'XOR = EXACTLY ONE (not both, not none).'
+};
+const LAYER_ORDER = ['veg','beef','chicken','egg','cheese','sauce']; // bottom → top
+
+const PERS = [
+  {k:'student',e:'🧑‍🎓',n:'Student',pm:1.0,bg:'#ffd6a5'},
+  {k:'lecturer',e:'👨‍🏫',n:'Lecturer',pm:1.1,bg:'#caffbf'},
+  {k:'office',e:'👩‍💼',n:'Office worker',pm:.85,bg:'#bde0fe'},
+  {k:'athlete',e:'🏃',n:'Athlete',pm:.9,bg:'#ffc6ff'},
+  {k:'busy',e:'🧑‍💻',n:'Busy customer',pm:.7,bg:'#fdffb6'},
+  {k:'picky',e:'🧐',n:'Picky customer',pm:1.0,bg:'#ffadad'},
+  {k:'regular',e:'👴',n:'Regular',pm:1.25,bg:'#d0f4de'}
+];
+
+/* Days: ing = unlocked ingredients (cumulative), gates = unlocked gates (cumulative) */
+const ALLI = ['bread','chicken','egg'];
+const DAYS_BASE = [
+ null,
+ {name:'AND', sub:'Both!', ing:ALLI, gates:['and'], parens:true, time:90, patience:85, spawn:14, maxQ:2, pool:['and'],
+  newI:[], newG:['and'], lesson:['AND means BOTH ingredients must be in the burger.'], focus:['and']},
+ {name:'NOT', sub:'Leave it out', ing:[...ALLI,'sauce','veg'], gates:['and','not'], parens:true, time:100, patience:75, spawn:13, maxQ:2, pool:['not'],
+  newI:['sauce','veg'], newG:['not'], lesson:['NOT means DO NOT INCLUDE.','"A burger without sauce" → NOT 🥫. Any filling is fine, just skip the excluded one.'], focus:['not']},
+ {name:'OR', sub:'One or both', ing:[...ALLI,'sauce','veg','beef'], gates:['and','not','or'], parens:true, time:100, patience:68, spawn:12, maxQ:3, pool:['or','or','andNot','or'],
+  newI:['beef'], newG:['or'], lesson:['OR means AT LEAST ONE — one or both are fine.'], focus:['or']},
+ {name:'MIXED', sub:'AND + OR + NOT', ing:[...ALLI,'sauce','veg','beef'], gates:['and','not','or'], parens:true, time:110, patience:62, spawn:11, maxQ:3, pool:['orNot','andNot','orNot','or'],
+  newI:[], newG:[], lesson:['Use ( ) parentheses when you mix different gates.','(🍗 OR 🥩) AND NOT 🥫 = pick a patty, skip the sauce.'], focus:['and','or','not']},
+ {name:'COMPLEX', sub:'+ Cheese', ing:[...ALLI,'sauce','veg','beef','cheese'], gates:['and','not','or'], parens:true, time:110, patience:55, spawn:10, maxQ:3, pool:['cx1','cx3','orNot','andNot','cx1'],
+  newI:['cheese'], newG:[], lesson:['Complex orders combine several gates with parentheses.','Break them into small pieces, then connect them.'], focus:['and','or','not']},
+ {name:'NAND + NOR', sub:'Not both / Neither', ing:[...ALLI,'sauce','veg','beef','cheese'], gates:['and','not','or','nand','nor'], parens:true, time:120, patience:52, spawn:10, maxQ:3, pool:['nand','nor','nand','nor','orNot','cx1'],
+  newI:[], newG:['nand','nor'], lesson:['NAND = NOT AND: anything except having BOTH.','NOR = NOT OR: NEITHER ingredient allowed.'], focus:['nand','nor']},
+ {name:'XOR', sub:'Exactly one', ing:[...ALLI,'sauce','veg','beef','cheese'], gates:['and','not','or','nand','nor','xor'], parens:true, time:120, patience:50, spawn:9, maxQ:3, pool:['xor','xor','or','nand','nor','cx1'],
+  newI:[], newG:['xor'], lesson:['XOR = EXACTLY ONE.','OR allows both; XOR does NOT.'], focus:['xor','or']},
+ {name:'RUSH', sub:'Logic Burger Rush!', ing:[...ALLI,'sauce','veg','beef','cheese'], gates:['and','not','or','nand','nor','xor'], parens:true, time:150, patience:44, spawn:6.5, maxQ:4, pool:['cx4','xor','nor','orNot','nand','cx1','cx3','andNot'],
+  newI:[], newG:[], lesson:['Everything is unlocked: think fast, connect carefully!'], focus:['and','or','not','nand','nor','xor']}
+];
+/** After Day 8 the game never ends: DAYS[9], DAYS[10]... are generated, each a bit faster and busier than the last. */
+const _endless = {};
+function endlessDay(n){
+  if(_endless[n]) return _endless[n];
+  const k=n-8, b=DAYS_BASE[8];
+  return _endless[n]={name:'ENDLESS', sub:'Rush level '+k, ing:b.ing, gates:b.gates, parens:true,
+    time:Math.min(180,150+k*3), patience:Math.max(26,44-k*1.5), spawn:Math.max(3.2,6.5-k*.3), maxQ:Math.min(5,4+Math.floor(k/6)),
+    pool:b.pool, newI:[], newG:[], endless:true, focus:b.focus,
+    lesson:['♾ Endless Rush — customers get faster every day!','How far can you go? Your highest day goes on the leaderboard.']};
+}
+const DAYS = new Proxy(DAYS_BASE,{ get(t,k,r){ if(typeof k==='string'&&/^\d+$/.test(k)&&+k>=t.length) return endlessDay(+k); return Reflect.get(t,k,r); } });
+const ex = (a,b)=>[...a,...b];
+
+/* ===================== BOOLEAN ENGINE ===================== */
+const V = id => ({t:'v',id});
+const NOT = a => ({t:'not',a});
+const bin = t => (a,b)=>({t,a,b});
+const AND=bin('and'), OR=bin('or'), NAND=bin('nand'), NOR=bin('nor'), XOR=bin('xor');
+
+/** Evaluate an expression tree against a state {ingredient:boolean} (real Boolean evaluation). */
+function ev(n,s){
+  switch(n.t){
+    case 'v': return !!s[n.id];
+    case 'not': return !ev(n.a,s);
+    default: {
+      const a=ev(n.a,s), b=ev(n.b,s);
+      if(n.t==='and') return a&&b;
+      if(n.t==='or') return a||b;
+      if(n.t==='nand') return !(a&&b);
+      if(n.t==='nor') return !(a||b);
+      if(n.t==='xor') return a!==b;
+    }
+  }
+  return false;
+}
+function vars(n,set=new Set()){ if(n.t==='v')set.add(n.id); else {vars(n.a,set); if(n.b)vars(n.b,set);} return set; }
+function opsOf(n,arr=[]){ if(n.t==='v')return arr; if(n.t==='not'){arr.push('not');opsOf(n.a,arr);} else {opsOf(n.a,arr);arr.push(n.t);opsOf(n.b,arr);} return arr; }
+/** Pretty string with parentheses only where grouping matters. */
+function str(n){
+  if(n.t==='v') return ING[n.id].e;
+  if(n.t==='not') return 'NOT '+(n.a.t==='v'?str(n.a):'('+str(n.a)+')');
+  let l=str(n.a), r=str(n.b);
+  const L=n.a, R=n.b;
+  if(L.t!=='v' && L.t!=='not' && !(L.t===n.t && (n.t==='and'||n.t==='or'))) l='('+l+')';
+  if(R.t!=='v' && R.t!=='not') r='('+r+')';
+  return l+' '+GATE_NAME[n.t]+' '+r;
+}
+const GSYM={and:'∧',or:'∨',not:'¬',nand:'¬∧',nor:'¬∨',xor:'⊕'};
+/** Same layout as str() but with logic symbols (∧ ∨ ¬ ↑ ↓ ⊕) — used by the paid hint. */
+function symStr(n){
+  const g=k=>`<b class="gs">${GSYM[k]}</b>`;
+  if(n.t==='v') return ING[n.id].e;
+  if(n.t==='not') return g('not')+(n.a.t==='v'?symStr(n.a):'('+symStr(n.a)+')');
+  let l=symStr(n.a), r=symStr(n.b); const L=n.a, R=n.b;
+  if(L.t!=='v' && L.t!=='not' && !(L.t===n.t && (n.t==='and'||n.t==='or'))) l='('+l+')';
+  if(R.t!=='v' && R.t!=='not') r='('+r+')';
+  if(n.t==='nand') return g('not')+'('+l+' '+g('and')+' '+r+')';   // NAND = ¬(A ∧ B)
+  if(n.t==='nor')  return g('not')+'('+l+' '+g('or')+' '+r+')';    // NOR  = ¬(A ∨ B)
+  return l+' '+g(n.t)+' '+r;
+}
+/** Truth-table equivalence over all variables used by either expression. */
+function equivalent(a,b){
+  const vs=[...new Set([...vars(a),...vars(b)])];
+  for(let m=0;m<(1<<vs.length);m++){
+    const st={}; vs.forEach((v,i)=>st[v]=!!((m>>i)&1));
+    if(ev(a,st)!==ev(b,st)) return false;
+  }
+  return true;
+}
+/** Parse Logic Pad tokens → tree. NOT is prefix; binary gates chain left-to-right but only if the SAME gate. */
+function parseTokens(tk){
+  let i=0; const BIN=['and','or','nand','nor','xor'];
+  const lab=t=>ING[t]?ING[t].e:(GATE_NAME[t]||t);
+  function unary(){
+    const t=tk[i];
+    if(t===undefined) throw new Error('Your expression is unfinished — what comes next?');
+    if(t==='not'){ i++; return {t:'not',a:unary()}; }
+    if(t==='('){ i++; const e=expr(); if(tk[i]!==')') throw new Error('Missing a closing parenthesis ")".'); i++; return e; }
+    if(ING[t] && t!=='bread'){ i++; return {t:'v',id:t}; }
+    throw new Error('Expected an ingredient or NOT here, but found '+lab(t)+'.');
+  }
+  function expr(){
+    let left=unary(), op=null;
+    while(BIN.includes(tk[i])){
+      const o=tk[i];
+      if(op && op!==o) throw new Error('Mixed gates need parentheses, e.g. (🍗 AND 🍳) OR 🥩');
+      op=o; i++; left={t:o,a:left,b:unary()};
+    }
+    return left;
+  }
+  const e=expr();
+  if(i<tk.length) throw new Error(tk[i]===')'?'Extra closing parenthesis ")".':'Two ingredients need a gate between them.');
+  return e;
+}
+/** Explain WHAT is wrong in the player's expression. */
+function diagnose(p,o){
+  const pv=vars(p), ov=vars(o);
+  const miss=[...ov].filter(x=>!pv.has(x)), extra=[...pv].filter(x=>!ov.has(x));
+  const po=opsOf(p), oo=opsOf(o);
+  let msg, ruleKey=null;
+  if(miss.length){ msg='You forgot '+miss.map(x=>ING[x].e).join(' ')+' — the customer mentioned it.'; }
+  else if(extra.length){ msg='You added '+extra.map(x=>ING[x].e).join(' ')+' but the customer never asked for it.'; }
+  else if(po.join()!==oo.join()){
+    let i=0; while(i<po.length&&i<oo.length&&po[i]===oo[i]) i++;
+    if(po[i]&&oo[i]){ msg='Your operator is incorrect: you used '+GATE_NAME[po[i]]+' where the order needs '+GATE_NAME[oo[i]]+'.'; ruleKey=oo[i]; }
+    else if(po.length>oo.length){ msg='You used an extra '+GATE_NAME[po[i]]+'.'; ruleKey=po[i]; }
+    else { msg='You are missing a '+GATE_NAME[oo[i]]+'.'; ruleKey=oo[i]; }
+  } else msg='Right ingredients and gates, but they are arranged differently. Check what each gate applies to (and your parentheses).';
+  if(!ruleKey) ruleKey=oo.find(g=>!po.includes(g))||oo[0];
+  return {msg, rule:RULE[ruleKey]||'', wanted:str(o), wrote:str(p)};
+}
+
+/* ===================== ORDER GENERATOR ===================== */
+const pick = a => a[Math.random()*a.length|0];
+const cap = s => s[0].toUpperCase()+s.slice(1);
+const an = w => (/^[aeiou]/.test(w)?'an ':'a ')+w;
+function two(pool){ const a=pick(pool); const b=pick(pool.filter(x=>x!==a)); return [a,b]; }
+const MAINS = u => ['chicken','beef','egg'].filter(x=>u.includes(x));
+const SIDES = u => ['sauce','veg'].filter(x=>u.includes(x));
+const FILLS = u => u.filter(x=>x!=='bread');
+/* Each generator returns a controlled expression + varied natural language. */
+const GEN = {
+  and(u){ const [a,b]=two(MAINS(u)); const A=WORD[a],B=WORD[b];
+    return {expr:AND(V(a),V(b)), diff:1, nl:pick([`I want ${A} and ${B}.`,`${cap(A)} and ${B}, please!`,`Can I get ${A} with ${B}?`,`Give me ${A} AND ${B}.`])}; },
+  andNot(u){ const [a,b]=two(MAINS(u)); const x=pick(SIDES(u)); const A=WORD[a],B=WORD[b],X=WORD[x];
+    return {expr:AND(AND(V(a),V(b)),NOT(V(x))), diff:2, nl:pick([`I want ${A} and ${B}, but no ${X}.`,`Can I get ${A} and ${B} without ${X}?`,`${cap(A)} and ${B} please, but leave out the ${X}.`,`${cap(A)} and ${B}, but don't add ${X}.`,`${cap(A)} and ${B}. Please remove the ${X}.`])}; },
+  not(u){ const x=pick(SIDES(u)); const X=WORD[x];
+    return {expr:NOT(V(x)), diff:1, nl:pick([`I want a burger without ${X}.`,`I want a burger, but no ${X}.`,`No ${X} please. Anything else is fine!`,`I don't want ${X}. Surprise me!`,`Leave out the ${X}, any burger works.`,`Without ${X}, please. The rest is up to you.`,`Please remove the ${X}. Anything else is fine.`])}; },
+  or(u){ const [a,b]=two(MAINS(u)); const A=WORD[a],B=WORD[b];
+    return {expr:OR(V(a),V(b)), diff:2, nl:pick([`I want ${A} or ${B}.`,`${cap(A)} OR ${B} — either is fine!`,`Either ${A} or ${B}, whichever you like.`])}; },
+  orNot(u){ const [a,b]=two(MAINS(u)); const x=pick(SIDES(u)); const A=WORD[a],B=WORD[b],X=WORD[x];
+    return {expr:AND(OR(V(a),V(b)),NOT(V(x))), diff:3, nl:pick([`I want ${A} or ${B}, but no ${X}.`,`${cap(A)} or ${B} without ${X}, please.`,`${cap(A)} or ${B}, and don't add ${X}.`])}; },
+  cx1(u){ const [a,b]=two(MAINS(u)); const A=WORD[a],B=WORD[b];
+    return {expr:OR(AND(V(a),V('cheese')),V(b)), diff:3, nl:pick([`I want ${A} with cheese, or ${an(B)} burger.`,`${cap(A)} with cheese, or just ${B}.`])}; },
+  cx3(u){ const [a,b]=two(MAINS(u)); const x=pick(SIDES(u)); const A=WORD[a],B=WORD[b],X=WORD[x];
+    return {expr:AND(AND(AND(V(a),V(b)),NOT(V(x))),V('cheese')), diff:4, nl:pick([`${cap(A)} and ${B} with cheese, but no ${X}.`,`I want ${A}, ${B} and cheese. Leave out the ${X}.`])}; },
+  cx4(u){ const [a,c]=two(MAINS(u)); const x=pick(SIDES(u)); const A=WORD[a],C=WORD[c],X=WORD[x];
+    return {expr:OR(AND(V(a),V('cheese')),AND(V(c),NOT(V(x)))), diff:5, nl:pick([`${cap(A)} with cheese, OR ${C} without ${X}!`,`Either ${A} with cheese, or ${C} with no ${X}.`])}; },
+  nand(u){ const [a,b]=two(FILLS(u)); const A=WORD[a],B=WORD[b];
+    return {expr:NAND(V(a),V(b)), diff:4, nl:pick([`Don't give me a burger with BOTH ${A} and ${B}.`,`Not both ${A} and ${B} together, please.`,`I don't want ${A} and ${B} at the same time.`])}; },
+  nor(u){ const [a,b]=two(FILLS(u)); const A=WORD[a],B=WORD[b];
+    return {expr:NOR(V(a),V(b)), diff:4, nl:pick([`I don't want ${A} OR ${B}. Give me neither.`,`Neither ${A} nor ${B}, please.`,`No ${A}, no ${B} — none of them!`])}; },
+  xor(u){ const [a,b]=two(MAINS(u).concat(u.includes('cheese')?['cheese']:[])); const A=WORD[a],B=WORD[b];
+    return {expr:XOR(V(a),V(b)), diff:4, nl:pick([`I want ${A} XOR ${B}.`,`Either ${A} or ${B}, but not both!`,`Exactly one of these: ${A} or ${B}.`])}; }
+};
+/** Wrap a raw generator result into the full order object described in the spec. */
+function finalizeOrder(r){
+  const e=r.expr, vs=[...vars(e)], excl=[];
+  (function walk(n){ if(n.t==='v')return; if(n.t==='not'&&n.a.t==='v'){excl.push(n.a.id);return;} walk(n.a); if(n.b)walk(n.b); })(e);
+  const combos=[];
+  for(let m=0;m<(1<<vs.length);m++){ const st={}; vs.forEach((v,i)=>st[v]=!!((m>>i)&1)); if(ev(e,st)) combos.push(vs.filter(v=>st[v])); }
+  const gates=[...new Set(opsOf(e))];
+  return {logicalExpression:e, naturalLanguage:r.nl, requiredIngredients:vs.filter(v=>!excl.includes(v)),
+          excludedIngredients:excl, allowedCombinations:combos, gateType:gates.find(g=>g!=='not')||'not', gates, difficulty:r.diff||1};
+}
+
+/* ===================== TUTORIAL SCRIPT ===================== */
+const CH=V('chicken'), EG=V('egg');
+const TUT = [
+ {nl:'I want a Burger Special!', expr:AND(CH,EG), noLogic:true, ing:ALLI, gates:[], parens:true,
+  h:{build:'👆 Step 1: tap 🍞 BREAD, then 🍗 CHICKEN, then 🍳 EGG.',pack:'👆 Step 2: tap 📦 PACK to wrap it!',serve:'👆 Step 3: tap the burger on the shelf, then press 🛎 SERVE!'}},
+ {nl:'I want chicken AND egg.', expr:AND(CH,EG), ing:ALLI, gates:['and'], parens:true, news:'NEW: AND gate',
+  h:{logic:'🧠 YOU write the logic! AND = BOTH. Tap 🍗 AND 🍳, then CHECK LOGIC. Stuck? Tap 💡 HINT (free now).',build:'✅ Logic first, cooking second! Build 🍞 + 🍗 + 🍳.',pack:'📦 PACK it!',serve:'🛎 Pick the burger, then SERVE.'}},
+ {nl:'I want chicken AND egg.', expr:AND(CH,EG), ing:ALLI, gates:['and'], parens:true, mistake:true,
+  h:{logic:'Write 🍗 AND 🍳 again and CHECK LOGIC.',build:'😈 Let\'s fail ON PURPOSE: add only 🍞 + 🍗 (no egg), then PACK and SERVE.',pack:'📦 PACK it (yes, even without egg!)',serve:'🛎 Pick the burger and SERVE — see what happens.'},
+  retry:'❌ See? AND needs BOTH. Now cook it right: 🍞 + 🍗 + 🍳, PACK and SERVE.'},
+ {nl:'I want a burger without sauce.', expr:NOT(V('sauce')), ing:[...ALLI,'sauce','veg'], gates:['and','not'], parens:true, news:'NEW: 🥫 Sauce · 🥬 Veg · NOT gate',
+  h:{logic:'NOT = DO NOT INCLUDE. Just write: NOT 🥫',build:'Any filling is fine — but the 🚫 on 🥫 means NO sauce! Build 🍞 + a filling.',pack:'📦 PACK it!',serve:'🛎 SERVE!'}},
+ {nl:'I want a burger, but don\'t add vegetables.', expr:NOT(V('veg')), ing:[...ALLI,'sauce','veg'], gates:['and','not'], parens:true,
+  h:{logic:'NOT can apply to ANY ingredient. This time: NOT 🥬',build:'Sauce is fine this time, but no 🥬!',pack:'📦 PACK it!',serve:'🛎 SERVE!'}},
+ {nl:'I want chicken OR egg.', expr:OR(CH,EG), ing:[...ALLI,'sauce','veg'], gates:['and','not','or'], parens:true, news:'NEW: OR gate',
+  h:{logic:'OR = AT LEAST ONE. 🍗 OR 🍳 — one or both are fine!',build:'Cook 🍗 only, 🍳 only, or both. Any of these works!',pack:'📦 PACK it!',serve:'🛎 SERVE!'}},
+ {nl:'I want chicken or egg, but no sauce.', expr:AND(OR(CH,EG),NOT(V('sauce'))), ing:[...ALLI,'sauce','veg'], gates:['and','not','or'], parens:true,
+  h:{logic:'Final order — solo! Group with ( ): (🍗 OR 🍳) AND NOT 🥫',build:'You can do it!',pack:'',serve:''}}
+];
+
+/* ===================== AUDIO (Web Audio, no files) ===================== */
+const AU={ctx:null,on:true,music:false};
+function ac(){ if(!AU.ctx){ try{AU.ctx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){} } if(AU.ctx&&AU.ctx.state==='suspended')AU.ctx.resume(); return AU.ctx; }
+function tone(f,d=.12,type='sine',vol=.12,t0=0,slide=0){
+  const c=ac(); if(!c||!AU.on) return;
+  const o=c.createOscillator(), g=c.createGain(), t=c.currentTime+t0;
+  o.type=type; o.frequency.setValueAtTime(f,t);
+  if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(40,f+slide),t+d);
+  g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.001,t+d);
+  o.connect(g); g.connect(c.destination); o.start(t); o.stop(t+d+.03);
+}
+function noise(d=.4,vol=.05){
+  const c=ac(); if(!c||!AU.on) return;
+  const b=c.createBuffer(1,c.sampleRate*d,c.sampleRate), data=b.getChannelData(0);
+  for(let i=0;i<data.length;i++) data[i]=(Math.random()*2-1)*(1-i/data.length);
+  const s=c.createBufferSource(), hp=c.createBiquadFilter(), g=c.createGain();
+  hp.type='highpass'; hp.frequency.value=3500; g.gain.value=vol; s.buffer=b; s.connect(hp); hp.connect(g); g.connect(c.destination); s.start();
+}
+const SFX={
+  click:()=>tone(620,.05,'square',.05), pick:()=>tone(500,.08,'triangle',.12,0,260),
+  asm:()=>{tone(300,.08,'triangle',.12,0,200);}, sizzle:()=>noise(.5,.06),
+  pack:()=>{tone(400,.08,'square',.07);tone(300,.1,'square',.07,.08);}, serve:()=>tone(700,.1,'triangle',.12,0,300),
+  coin:()=>{tone(988,.08,'square',.07);tone(1319,.2,'square',.07,.08);},
+  happy:()=>{[523,659,784].forEach((f,i)=>tone(f,.12,'triangle',.12,i*.08));},
+  angry:()=>{tone(220,.25,'sawtooth',.1,0,-120);},
+  ok:()=>{[660,880,1100].forEach((f,i)=>tone(f,.1,'sine',.14,i*.07));},
+  bad:()=>{tone(200,.18,'sawtooth',.1);tone(150,.25,'sawtooth',.1,.12);},
+  unlock:()=>{[523,659,784,1047,1319].forEach((f,i)=>tone(f,.15,'triangle',.12,i*.09));},
+  done:()=>{[523,659,784,659,784,1047].forEach((f,i)=>tone(f,.18,'triangle',.12,i*.12));},
+  bell:()=>{tone(1200,.3,'sine',.08);}
+};
+/* energetic little loop */
+const MEL=[523,587,659,784,659,587,523,392, 523,659,784,880,784,659,587,523], BAS=[131,175,196,165];
+let mi=0;
+setInterval(()=>{ if(!AU.on||!AU.music||!AU.ctx||document.hidden) return;
+  tone(MEL[mi%16],.16,'triangle',.03); if(mi%4===0) tone(BAS[(mi/4|0)%4],.45,'sine',.06); mi++; },230);
+function toggleSound(){ AU.on=!AU.on; DB.sound=AU.on; persist(); $('#sndBtn').textContent=AU.on?'🔊':'🔇'; if(AU.on)SFX.click(); }
+function toggleFS(){ try{ if(!document.fullscreenElement) document.documentElement.requestFullscreen(); else document.exitFullscreen(); }catch(e){ toast('Fullscreen not supported'); } }
+
+/* ===================== SAVE / PLAYERS ===================== */
+const KEY='logicBurgerV2', KEY_OLD='logicBurgerV1';
+const AVATARS=['👨‍🍳','👩‍🍳','🧑‍🍳','🐱','🐼','🦊','🐻','🐯'];
+/** One progress record per registered chef (several chefs can share one device). */
+function newProgress(name,avatar){
+  return {name,avatar,created:Date.now(),unlocked:0,best:{},mastery:{},
+    totalMoney:0,totalServed:0,totalCorrect:0,totalWrong:0,daysPassed:0,bestDay:0,bestDayMoney:0,bestDayMoneyDay:0,runs:[]};
+}
+function loadDB(){
+  try{ const d=JSON.parse(localStorage.getItem(KEY)||'null'); if(d&&d.players) return d; }catch(e){}
+  const db={v:2,sound:true,current:null,players:{},legacy:null};
+  try{ const o=JSON.parse(localStorage.getItem(KEY_OLD)||'null'); if(o){ db.legacy=o; db.sound=o.sound!==false; } }catch(e){}
+  return db;
+}
+let DB=loadDB();
+let SAVE=(DB.current&&DB.players[DB.current])||newProgress('Chef',AVATARS[0]);   // SAVE = the current chef's progress
+AU.on=DB.sound!==false;
+function persist(){ try{localStorage.setItem(KEY,JSON.stringify(DB));}catch(e){} }
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const stallOf=p=>p.name+"'s Logic Burger";
+const fmt$=n=>'$'+(n||0).toLocaleString('en-US');
+let regAvatar=AVATARS[0], boardTab='money', boardFrom='menu', profFrom='menu';
+const hasPlayer=()=>!!(DB.current&&DB.players[DB.current]);
+
+function updatePlayerUI(){
+  $('#brand').innerHTML=esc(SAVE.name)+"'s<br>LOGIC BURGER";
+  $('#menuChip').innerHTML=SAVE.avatar+' <b>'+esc(SAVE.name)+'</b> ▾';
+  $('#stallName').textContent='🏪 '+stallOf(SAVE);
+}
+/* ----- registration (first launch) ----- */
+function openRegister(canCancel){
+  regAvatar=AVATARS[0];
+  openModal(`<h2>👨‍🍳 Welcome, Chef!</h2>
+    <div style="font-weight:700;margin-bottom:8px">Register your name to open your stall</div>
+    <input id="regName" class="inp" maxlength="12" autocomplete="off" autocapitalize="words" placeholder="Your name (e.g. Ramly)" oninput="regPreview()" onkeydown="if(event.key==='Enter')registerPlayer()">
+    <div><span id="regPrev" class="stallSign">🏪 …'s Logic Burger</span></div>
+    <div class="avrow">${AVATARS.map((a,i)=>`<button class="avc ${i===0?'on':''}" onclick="pickAvatar(${i})">${a}</button>`).join('')}</div>
+    <div id="regErr" class="regErr"></div>
+    <button class="btn big orange" onclick="registerPlayer()">🍔 OPEN MY STALL</button>
+    ${Object.keys(DB.players).length?`<div><button class="btn sm cyan" onclick="openSwitch()">👥 Already registered? Switch player</button></div>`:''}
+    ${canCancel?'<div><button class="link" onclick="closeModal()">Cancel</button></div>':''}
+    <div class="none">Saved on this device. Typing an existing name continues that chef's profile.</div>`);
+  try{ if(!window.matchMedia('(pointer:coarse)').matches) setTimeout(()=>{ const i=$('#regName'); if(i) i.focus(); },60); }catch(e){}
+}
+function regPreview(){ const v=$('#regName').value.replace(/\s+/g,' ').trim(); $('#regPrev').textContent='🏪 '+(v||'…')+"'s Logic Burger"; $('#regErr').textContent=''; }
+function pickAvatar(i){ regAvatar=AVATARS[i]; document.querySelectorAll('.avc').forEach((e,j)=>e.classList.toggle('on',j===i)); SFX.click(); }
+function registerPlayer(){
+  const name=$('#regName').value.replace(/\s+/g,' ').trim();
+  if(!/^[\p{L}\p{N} ._-]{2,12}$/u.test(name)){ $('#regErr').textContent='Use 2–12 letters, numbers or spaces.'; SFX.bad(); return; }
+  const key=name.toLowerCase(); let p=DB.players[key], back=!!p;
+  if(!p){
+    p=newProgress(name,regAvatar);
+    if(DB.legacy){                                  // adopt progress saved before registration existed
+      const o=DB.legacy; p.unlocked=o.unlocked||0; p.best=o.best||{}; p.mastery=o.mastery||{};
+      p.bestDay=Math.max(0,p.unlocked-1); p.daysPassed=p.bestDay;
+      Object.values(p.best).forEach(r=>{ p.totalMoney+=r.money||0; p.totalServed+=r.served||0; p.totalCorrect+=r.correct||0; p.totalWrong+=r.wrong||0; if((r.money||0)>p.bestDayMoney) p.bestDayMoney=r.money; });
+      DB.legacy=null;
+    }
+    DB.players[key]=p;
+  }
+  DB.current=key; SAVE=p; persist(); closeModal(); updatePlayerUI(); SFX.unlock();
+  toast(back?'Welcome back, '+p.name+'! 👋':'🏪 '+stallOf(p)+' is open!',2600);
+}
+function openSwitch(){
+  const keys=Object.keys(DB.players);
+  openModal(`<h2>👥 Switch player</h2><div class="lbwrap" style="color:#dff9ff">${keys.map((k,i)=>{ const p=DB.players[k];
+      return `<button class="lbrow ${k===DB.current?'me':''}" onclick="switchPlayer(${i})"><span class="av">${p.avatar}</span><span class="nm"><b>${esc(p.name)}</b><small>${esc(stallOf(p))}</small></span><span class="vl"><b>${p.bestDay?'Day '+p.bestDay:'New'}</b><small>${fmt$(p.totalMoney)}</small></span></button>`; }).join('')}</div>
+    <button class="btn orange" onclick="openRegister(true)">＋ New player</button>
+    <button class="btn" onclick="closeModal()">Close</button>`,'dark');
+}
+function switchPlayer(i){ const k=Object.keys(DB.players)[i]; DB.current=k; SAVE=DB.players[k]; persist(); closeModal(); updatePlayerUI(); toast('Welcome back, '+SAVE.name+'! 👋'); }
+function resetSave(){
+  if(confirm('Reset '+SAVE.name+"'s progress and stats? This cannot be undone.")){
+    const p=newProgress(SAVE.name,SAVE.avatar); DB.players[DB.current]=p; SAVE=p; persist(); closeModal(); updatePlayerUI(); toast('Progress reset');
+  }
+}
+/* ----- recording a finished shift ----- */
+function recordRun(rec,pass){
+  const p=SAVE;
+  p.totalMoney=(p.totalMoney||0)+rec.money; p.totalServed=(p.totalServed||0)+rec.served;
+  p.totalCorrect=(p.totalCorrect||0)+rec.correct; p.totalWrong=(p.totalWrong||0)+rec.wrong;
+  if(pass){ p.daysPassed=(p.daysPassed||0)+1; if(S.day>(p.bestDay||0)) p.bestDay=S.day; }
+  if(rec.money>(p.bestDayMoney||0)){ p.bestDayMoney=rec.money; p.bestDayMoneyDay=S.day; }
+  p.runs=p.runs||[]; p.runs.unshift({day:S.day,money:rec.money,correct:rec.correct,wrong:rec.wrong,pass,t:Date.now()}); p.runs.length=Math.min(p.runs.length,20);
+}
+const playerRanks=field=>Object.values(DB.players).sort((a,b)=>(b[field]||0)-(a[field]||0)||(b.totalMoney||0)-(a.totalMoney||0));
+function rankLine(){ const r=playerRanks('totalMoney').indexOf(SAVE)+1, n=Object.keys(DB.players).length; return `<div class="lesson" style="margin:6px 0">🏆 Leaderboard: <b>#${r}</b> of ${n} · Total earned ${fmt$(SAVE.totalMoney)} · Highest day ${SAVE.bestDay||'–'}</div>`; }
+/* ----- leaderboard ----- */
+const BOARDS={
+  money:{label:'💵 Total money',field:'totalMoney',val:p=>fmt$(p.totalMoney),sub:p=>(p.totalServed||0)+' burgers'},
+  day:{label:'📅 Highest day',field:'bestDay',val:p=>p.bestDay?'Day '+p.bestDay:'–',sub:p=>(p.daysPassed||0)+' days cleared'},
+  best:{label:'⭐ Best shift',field:'bestDayMoney',val:p=>fmt$(p.bestDayMoney),sub:p=>p.bestDayMoneyDay?'on Day '+p.bestDayMoneyDay:''}
+};
+function openBoard(from,tab){
+  if(from) boardFrom=from; if(tab) boardTab=tab;
+  const B=BOARDS[boardTab], list=playerRanks(B.field), me=list.indexOf(SAVE);
+  const row=(p,i)=>`<div class="lbrow ${p===SAVE?'me':''}"><span class="rk">${['🥇','🥈','🥉'][i]||'#'+(i+1)}</span><span class="av">${p.avatar}</span><span class="nm"><b>${esc(p.name)}</b><small>${esc(stallOf(p))}</small></span><span class="vl"><b>${B.val(p)}</b><small>${B.sub(p)}</small></span></div>`;
+  let rows=list.slice(0,10).map(row).join('');
+  if(me>=10) rows+='<div class="lbgap">⋯</div>'+row(SAVE,me);
+  openModal(`<h2 style="color:var(--cy)">🏆 LEADERBOARD</h2>
+    <div class="tabs">${Object.entries(BOARDS).map(([k,b])=>`<button class="tab ${k===boardTab?'on':''}" onclick="openBoard(null,'${k}')">${b.label}</button>`).join('')}</div>
+    <div class="lbwrap">${rows||'<div class="none">No chefs yet.</div>'}</div>
+    <div class="none" style="color:#8fb7c9">📍 Scores are saved on this device (browser).</div>
+    <button class="btn" onclick="boardBack()">◀ BACK</button>`,'dark wide');
+}
+function boardBack(){ if(boardFrom==='pause') openPause(); else if(boardFrom==='end'){ closeModal(); go('days'); } else closeModal(); }
+/* ----- profile ----- */
+function openProfile(from){
+  profFrom=from||'menu'; const p=SAVE, inGame=profFrom==='pause';
+  const tot=(p.totalCorrect||0)+(p.totalWrong||0), acc=tot?Math.round(100*p.totalCorrect/tot)+'%':'–';
+  const rank=playerRanks('totalMoney').indexOf(p)+1, n=Object.keys(DB.players).length;
+  const bars=GATE_ORDER.map(k=>{ const x=p.mastery[k]; const v=x&&x.t?Math.round(100*x.o/x.t):0; return `<div class="bar"><b>${GATE_NAME[k]}</b><i><u style="width:${v}%"></u></i>${x&&x.t?v+'%':'–'}</div>`; }).join('');
+  const runs=(p.runs||[]).slice(0,5).map(r=>`<div class="run"><b>Day ${r.day}</b> · ${fmt$(r.money)} · ${r.pass?'✅ cleared':'↻ not cleared'} <small style="opacity:.6">${new Date(r.t).toLocaleDateString()}</small></div>`).join('')||'<div class="none">No shifts yet — go cook!</div>';
+  openModal(`<div class="badge" style="font-size:54px">${p.avatar}</div><h2 style="margin:0">${esc(p.name)}</h2>
+    <div><span class="stallSign">🏪 ${esc(stallOf(p))}</span></div>
+    <small style="font-weight:700">Chef since ${new Date(p.created).toLocaleDateString()} · Rank #${rank} of ${n}</small>
+    <div class="stat"><div>📅 Highest Day<span>${p.bestDay||'–'}</span></div><div>💵 Total Money<span>${fmt$(p.totalMoney)}</span></div>
+      <div>🍔 Burgers Served<span>${p.totalServed||0}</span></div><div>🎯 Accuracy<span>${acc}</span></div>
+      <div>✅ Days Cleared<span>${p.daysPassed||0}</span></div><div>⭐ Best Shift<span>${fmt$(p.bestDayMoney)}</span></div></div>
+    <div class="bars"><b>LOGIC MASTERY</b>${bars}</div>
+    <div style="text-align:left"><b>RECENT SHIFTS</b>${runs}</div>
+    <div style="margin-top:8px"><button class="btn cyan" onclick="openBoard('${profFrom}')">🏆 Leaderboard</button>
+    ${inGame?'':'<button class="btn" onclick="openSwitch()">👥 Switch / new player</button><button class="link" onclick="resetSave()">Reset my progress</button>'}
+    <button class="btn orange" onclick="profBack()">${inGame?'◀ BACK':'CLOSE'}</button></div>`,'wide');
+}
+function profBack(){ if(profFrom==='pause') openPause(); else closeModal(); }
+
+/* ===================== STATE ===================== */
+const $ = s => document.querySelector(s);
+let S = {running:false,modal:false,paused:false,portrait:false};
+let GS = 1;                              // current UI scale (logical px -> screen px)
+const HINT_COST = 5;                     // price of one hint on a normal day (free in the tutorial)
+function newState(mode,day){
+  return {mode,day,running:false,paused:false,modal:false,portrait:S.portrait,busy:false,
+    money:0,score:0,served:0,correct:0,wrong:0,lost:0,hints:0,rep:4.0,combo:0,
+    time:mode==='day'?DAYS[day].time:0,clock:0,spawnT:.6,tutWait:0,tut:{step:0,sub:0},
+    customers:[],exiting:[],focus:null,burger:{bread:false,items:{},last:null},shelf:[],selShelf:null,nextNum:1,bid:1,
+    times:[],gates:{},packing:false};
+}
+const pad2=n=>String(n).padStart(2,'0');
+const avail=()=> S.mode==='tutorial' ? TUT[Math.min(S.tut.step,TUT.length-1)] : DAYS[S.day];
+const focus=()=> S.customers.find(c=>c.id===S.focus)||null;
+const fmtT=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+pad2(s%60);};
+
+/* ===================== UI HELPERS ===================== */
+function go(id){ document.querySelectorAll('.screen').forEach(e=>e.classList.add('hidden')); $('#'+id).classList.remove('hidden'); if(id==='days')renderDays(); if(id!=='game')S.running=false; ac(); AU.music=true; if(id==='game')fitGame(); checkOrient(); }
+function openModal(html,cls=''){ $('#modalBox').className=cls; $('#modalBox').innerHTML=html; $('#modalWrap').classList.remove('hidden'); S.modal=true; }
+function closeModal(){ $('#modalWrap').classList.add('hidden'); S.modal=false; }
+function banner(html,ms=1400,cls=''){ const b=$('#banner'); b.className=''; void b.offsetWidth; b.innerHTML=html; b.className='show '+cls; b.style.animationDuration=ms+'ms'; }
+function toast(t,ms=1800){ const e=$('#toast'); e.textContent=t; e.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>e.classList.remove('show'),ms); }
+function shake(el){ el.classList.remove('shake','shakeApp'); void el.offsetWidth; el.classList.add(el.id==='app'?'shakeApp':'shake'); }
+
+/* ----- landscape scaling: the game is laid out at >=760x420 logical px and scaled to fill the screen ----- */
+function fitGame(){
+  const g=$('#game'); if(g.classList.contains('hidden')) return;
+  const vw=window.innerWidth, vh=window.innerHeight;
+  const sc=Math.min(vh/420, vw/760, 1.8);
+  GS=sc; g.style.width=(vw/sc)+'px'; g.style.height=(vh/sc)+'px'; g.style.transform='scale('+sc+')';
+  fitStage();
+}
+/** Scale the burger so a full stack always fits the counter. */
+function fitStage(){ const st=$('#stage'); if(!st) return; const h=st.clientHeight||116; document.documentElement.style.setProperty('--bs',Math.max(.4,Math.min(1,(h-16)/200)).toFixed(3)); }
+/** The game needs landscape: show the rotate overlay in portrait and freeze the game. */
+function checkOrient(){
+  const inGame=!$('#game').classList.contains('hidden');
+  S.portrait=inGame&&window.innerHeight>window.innerWidth;
+  $('#rotate').classList.toggle('hidden',!S.portrait);
+}
+function onResize(){ fitGame(); checkOrient(); }
+/** On touch devices try fullscreen + landscape lock (silently ignored where unsupported, e.g. iPhone). */
+function tryLandscape(){
+  try{
+    if(!window.matchMedia('(pointer:coarse)').matches || document.fullscreenElement) return;
+    const d=document.documentElement; if(!d.requestFullscreen) return;
+    d.requestFullscreen().then(()=>{ if(screen.orientation&&screen.orientation.lock) return screen.orientation.lock('landscape'); }).catch(()=>{});
+  }catch(e){}
+}
+
+/* ===================== MENU / DAY SELECT ===================== */
+function renderDays(){
+  const u=SAVE.unlocked, maxShown=Math.max(8,u+1);                 // Day 9, 10, 11... appear as you clear days
+  $('#dayCont').innerHTML=u>0?`<button class="btn orange" onclick="startGame('day',${u})">▶ CONTINUE — DAY ${u}${u>8?' ♾':''}</button>`
+                            :`<button class="btn orange" onclick="startGame('tutorial',0)">▶ START TUTORIAL</button>`;
+  let h='';
+  for(let i=0;i<=maxShown;i++){
+    const locked=i>u, d=i?DAYS[i]:null, best=SAVE.best[i];
+    const chips=i?(d.endless?'<span class="chip">♾ ENDLESS</span>':d.gates.filter(g=>d.newG.includes(g)||i===8).map(g=>`<span class="chip">${GATE_NAME[g]}</span>`).join('')):'<span class="chip">COOK</span>';
+    h+=`<button class="dcard ${locked?'lock':''}" ${locked?'disabled':''} onclick="startGame('${i?'day':'tutorial'}',${i})">
+      <b>${i?'DAY '+i:'🎓 TUTORIAL'}</b>${i?`<small>${d.name}</small><small style="font-weight:600">${d.sub}</small>`:'<small>Learn to cook & think</small>'}
+      <div class="chips">${chips}</div>
+      <small>${locked?'🔒 Locked':(best?'🏆 Best $'+best.money:'')}</small></button>`;
+  }
+  $('#dayGrid').innerHTML=h;
+}
+
+/* ===================== GAME START ===================== */
+function startGame(mode,day){
+  closeModal(); S=newState(mode,day);
+  document.querySelectorAll('#street .cust').forEach(e=>e.remove());
+  tryLandscape(); go('game'); AU.music=true;
+  S.running=true; S.modal=false;
+  renderAll();
+  if(mode==='tutorial'){
+    spawnTut();
+    openModal(`<h2>🎓 Guided Tutorial</h2><div class="badge">👨‍🍳</div>
+      <div class="lesson">Chef Mentor will guide you <b>step by step</b>.<br>• Follow the <b>glowing highlight</b> 👆 — only the highlighted button works.<br>• Press <b>Got it ▶</b> on tips.<br>• 7 customers · about 3 minutes.</div>
+      <button class="btn big orange" onclick="closeModal();SFX.bell()">▶ LET'S COOK!</button>`);
+  }
+  else {
+    const d=DAYS[day];
+    openModal(`<h2>DAY ${day} — ${d.name}</h2><div style="font-weight:700">${d.sub}</div>
+      ${d.newI.length?`<div class="unlock"><div class="big">${d.newI.map(i=>ING[i].e).join(' ')}</div>NEW INGREDIENT${d.newI.length>1?'S':''}</div>`:''}
+      ${d.newG.length&&day>1?`<div class="unlock">NEW LOGIC GATE: ${d.newG.map(g=>GATE_NAME[g]).join(' + ')}</div>`:''}
+      <div class="lesson">${d.lesson.map(l=>'• '+l).join('<br>')}</div>
+      <button class="btn big orange" onclick="closeModal();SFX.bell()">START SHIFT</button>
+      <div><button class="btn sm cyan" onclick="openGuide(true)">📖 Guide</button></div>`);
+    if(d.newG.length||d.newI.length) SFX.unlock();
+  }
+}
+function spawnTut(){
+  const st=TUT[S.tut.step];
+  spawnCustomer({order:finalizeOrder({expr:st.expr,nl:st.nl,diff:1}),noLogic:!!st.noLogic});
+  if(st.news){ banner('🎉 '+st.news,2200); SFX.unlock(); }
+}
+function makeDayOrder(){ const d=DAYS[S.day]; return finalizeOrder(GEN[pick(d.pool)](d.ing)); }
+
+/* ===================== CUSTOMERS: walk in, stop at the counter, wait ===================== */
+const SPEED=190, SLOT=72;                       // walking speed (logical px/s) and spacing between waiting spots
+const slotX=i=>10+i*SLOT;
+function makeCustEl(c){
+  const el=document.createElement('div'); el.className='cust walk';
+  el.innerHTML=`<div class="cpat"><i></i></div><div class="csp" style="background:${c.per.bg}"><span class="ce">${c.per.e}</span><span class="cm">😄</span><span class="cnum">#${pad2(c.id)}</span></div>`;
+  el.style.transform=`translateX(${c.x}px)`;
+  el.onclick=()=>setFocus(c.id);
+  $('#street').appendChild(el); c.el=el;
+}
+function spawnCustomer(spec){
+  const o=spec?spec.order:makeDayOrder(); const p=pick(PERS);
+  const base=S.mode==='tutorial'?9999:DAYS[S.day].patience*p.pm;
+  const sw=$('#street').clientWidth||480;
+  const c={id:S.nextNum++,per:p,order:o,nl:o.naturalLanguage,noLogic:!!(spec&&spec.noLogic),logicOK:!!(spec&&spec.noLogic),
+    tokens:[],pat:base,patMax:base,born:S.clock,fb:null,exprStr:'',mood:null,moodT:0,tutErr:false,hinted:false,
+    x:sw+20,tx:0,arrived:false,lastMood:'',lastPat:-1,el:null};
+  if(c.noLogic) c.exprStr=str(o.logicalExpression);
+  S.customers.push(c); makeCustEl(c); SFX.bell(); renderAll();
+}
+function setFocus(id){ const c=S.customers.find(x=>x.id===id); if(!c||!c.arrived) return; S.focus=id; SFX.click(); renderAll(); }
+function removeCustomer(id,how){
+  const c=S.customers.find(x=>x.id===id); if(!c) return;
+  S.customers=S.customers.filter(x=>x!==c);
+  c.el.classList.remove('f'); c.el.classList.add('walk',how==='angry'?'angry':'happy');
+  S.exiting.push({el:c.el,x:c.x,t:0});
+  if(S.focus===id){ const nx=S.customers.find(x=>x.arrived); S.focus=nx?nx.id:null; }
+  renderAll();
+}
+function moodOf(c){ if(c.moodT>0&&c.mood) return c.mood; const f=c.pat/c.patMax; return f>.7?'😄':f>.45?'🤔':f>.25?'😒':f>.1?'😠':'😡'; }
+/** Move every waiting customer toward their spot in line; update patience slider + mood. */
+function moveCustomers(dt){
+  for(const c of [...S.customers]){
+    const i=S.customers.indexOf(c); c.tx=slotX(i);
+    const dx=c.tx-c.x; let walking=false;
+    if(Math.abs(dx)>.5){ c.x+=Math.sign(dx)*Math.min(Math.abs(dx),SPEED*dt); walking=true; } else c.x=c.tx;
+    c.el.style.transform=`translateX(${c.x.toFixed(1)}px)`;
+    c.el.classList.toggle('walk',walking);
+    if(!walking&&!c.arrived){
+      c.arrived=true; c.born=S.clock; SFX.bell();
+      if(S.focus===null) S.focus=c.id;
+      renderAll();
+    }
+    if(!c.arrived) continue;
+    if(c.moodT>0) c.moodT-=dt;
+    if(S.mode==='day'){ c.pat-=dt; if(c.pat<=0){ customerLeaves(c); continue; } }
+    const p=S.mode==='tutorial'?100:Math.max(0,Math.round(100*c.pat/c.patMax));
+    if(p!==c.lastPat){ c.lastPat=p; const bar=c.el.querySelector('.cpat i'); bar.style.width=p+'%'; bar.style.background=`hsl(${p*1.15},75%,48%)`; }
+    const m=moodOf(c); if(m!==c.lastMood){ c.lastMood=m; c.el.querySelector('.cm').textContent=m; }
+  }
+  placeBubble();
+}
+function animateExiting(dt){
+  if(!S.exiting) return;
+  S.exiting.forEach(e=>{ e.t+=dt; e.x-=230*dt; e.el.style.transform=`translateX(${e.x.toFixed(1)}px)`; e.el.style.opacity=Math.max(0,1-e.t/1.1); if(e.t>1.1) e.el.remove(); });
+  S.exiting=S.exiting.filter(e=>e.t<=1.1);
+}
+/** Put the order bubble above the focused customer (clamped inside the street). */
+function placeBubble(force){
+  const c=focus(), b=$('#bubble');
+  if(!c||!c.arrived){ b.style.visibility='hidden'; return; }
+  if(!force&&placeBubble.x===c.x&&placeBubble.id===c.id) return;
+  placeBubble.x=c.x; placeBubble.id=c.id;
+  b.style.visibility='visible';
+  const W=$('#street').clientWidth, bw=b.offsetWidth, cx=c.x+30;
+  const left=Math.max(4,Math.min(W-bw-4,cx-bw/2));
+  b.style.left=left+'px'; b.style.setProperty('--tail',Math.max(16,Math.min(bw-16,cx-left))+'px');
+}
+
+/* ===================== HINTS (paid with earned money) ===================== */
+/** Ingredient icons mentioned in the order, ✕-marked when the order excludes them. Gates are never revealed. */
+function hintSpans(c){
+  const ex=c.order.excludedIngredients;
+  return [...vars(c.order.logicalExpression)].map(v=>`<span class="hi${ex.includes(v)?' no':''}">${ING[v].e}</span>`).join('');
+}
+function useHint(){
+  const c=focus();
+  if(!c||!c.arrived){ toast('Wait for a customer to arrive first'); return; }
+  if(c.hinted){ toast('The hint is already in the bubble 💡'); return; }
+  const cost=S.mode==='tutorial'?0:HINT_COST;
+  if(S.money<cost){ toast('Not enough money 💵 — a hint costs $'+cost); SFX.bad(); return; }
+  S.money-=cost; S.hints++; c.hinted=true; SFX.unlock();
+  toast(cost?'💡 Hint bought for $'+cost:'💡 Hint shown (free in the tutorial)');
+  renderTop(); renderCustomer(); placeBubble(true);
+}
+
+/* ===================== RENDERING ===================== */
+function renderAll(){ renderTop(); renderFocusMarks(); renderShelf(); renderCustomer(); renderBurger(); renderPad(); renderIngs(); renderHint(); updateButtons(); }
+function renderTop(){
+  $('#dayPill').textContent=S.mode==='tutorial'?'🎓 TUTORIAL':'DAY '+S.day;
+  $('#moneyPill').innerHTML='<span class="coinI">$</span>'+S.money;
+  const lives=Math.max(0,Math.min(3,Math.ceil(S.rep/5*3-1e-9)));      // reputation shown as 3 hearts
+  $('#repPill').innerHTML=[0,1,2].map(i=>`<span class="${i<lives?'':'off'}">♥</span>`).join('');
+  $('#repPill').title='Restaurant reputation '+S.rep.toFixed(1)+' / 5';
+  $('#timePill').textContent=S.mode==='tutorial'?'📘 '+(Math.min(S.tut.step+1,TUT.length))+'/'+TUT.length:'⏱ '+fmtT(S.time);
+  const c=focus(), cost=S.mode==='tutorial'?0:HINT_COST, hb=$('#hintBtn');
+  hb.innerHTML='💡 HINT <b>'+(cost?'$'+cost:'FREE')+'</b>';
+  hb.classList.toggle('dim',!c||c.hinted||S.money<cost);
+}
+function renderFocusMarks(){ S.customers.forEach(c=>c.el.classList.toggle('f',c.id===S.focus)); }
+function FILLS_ORDER(){ return ['chicken','beef','egg','cheese','veg','sauce']; }
+function renderShelf(){
+  const f=focus(); let h='';
+  for(let i=0;i<4;i++){
+    const b=S.shelf[i];
+    if(!b){ h+='<div class="slot empty"><div class="bx"></div><div class="no">·</div></div>'; continue; }
+    const fl=FILLS_ORDER().filter(k=>b.items[k]).map(k=>ING[k].e).join('');
+    h+=`<div class="slot ${b.id===S.selShelf?'sel':''} ${f&&f.id===b.forNum?'match':''}" onclick="selShelf(${b.id})" title="ORDER #${pad2(b.forNum)} · ✓ LOGIC VERIFIED">
+      <div class="bx"><div class="bi">${fl}</div>${b.excl.length?`<div class="bx2">🚫${b.excl.map(x=>ING[x].e).join('')}</div>`:''}</div><div class="no">#${pad2(b.forNum)}</div></div>`;
+  }
+  $('#shelf').innerHTML=h;
+}
+function selShelf(id){ S.selShelf=(S.selShelf===id)?null:id; SFX.click(); renderShelf(); updateButtons(); renderHint(); }
+function renderCustomer(){
+  const c=focus(), b=$('#bubble');
+  if(!c){ b.style.visibility='hidden'; return; }
+  $('#quote').textContent='“'+c.nl+'”';
+  const hi=$('#hintIcons'); hi.innerHTML=c.hinted?'<span class="hl">💡</span><span class="hsym">'+symStr(c.order.logicalExpression)+'</span>':''; hi.style.display=c.hinted?'flex':'none';
+  if(b.dataset.cid!=c.id){ b.dataset.cid=c.id; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
+  placeBubble(true);
+}
+function renderBurger(){
+  const b=S.burger, c=focus();
+  $('#paper').style.visibility=b.bread?'visible':'hidden';
+  $('#tip').style.display=b.bread?'none':'block';
+  $('#tip').textContent=!c?'Waiting for a customer…':(c.logicOK?'Tap 🍞 BREAD to start':'🧠 Check the logic first');
+  $('#burger').innerHTML=b.bread?burgerHTML(b,b.last):'';
+}
+function burgerHTML(b,last){
+  let h='<div class="L bunbot'+(last==='bread'?' pop':'')+'"></div>';
+  LAYER_ORDER.forEach(k=>{ if(b.items[k]) h+=`<div class="L l-${k}${last===k?' pop':''}"></div>`; });
+  return h+'<div class="L buntop'+(last==='bread'?' pop':'')+'"></div>';
+}
+function renderIngs(){
+  const a=avail(), c=focus(), b=S.burger, ok=c&&c.logicOK;
+  $('#ings').innerHTML=a.ing.map(id=>{
+    const on=id==='bread'?b.bread:!!b.items[id];
+    const banned=ok&&c.order.excludedIngredients.includes(id);
+    return `<button class="ib ${on?'on':''}" data-t="ing:${id}" onclick="toggleIng('${id}')" title="${ING[id].n}">${banned?'<span class="ban">🚫</span>':''}${on?'<span class="q">×1</span>':''}${ING[id].e}<small>${ING[id].n}</small></button>`;
+  }).join('');
+}
+function updateButtons(){
+  const c=focus(), b=S.burger, fill=Object.values(b.items).some(Boolean);
+  $('#packBtn').disabled=!(c&&c.logicOK&&b.bread&&fill)||S.packing;
+  $('#serveBtn').disabled=!(c&&S.shelf.length)||S.busy;
+  $('#clearBtn').disabled=!b.bread;
+}
+function phase(){
+  const c=focus(); if(!c) return 'wait';
+  if(!c.logicOK) return 'logic';
+  if(S.shelf.length) return 'serve';
+  const b=S.burger; if(b.bread&&Object.values(b.items).some(Boolean)) return 'pack';
+  return 'build';
+}
+function renderHint(){
+  const h=$('#hint'), p=phase();
+  if(S.mode==='tutorial'){ h.style.display='none'; return; }      // the guided tutorial (coach) gives the instructions
+  h.className=''; h.style.display='block';
+  h.textContent={wait:'Waiting for a customer to arrive…',logic:'① Write the logic on the 🧠 Logic Pad, then CHECK LOGIC.',build:'② Build the burger — 🍞 first, then fillings.',pack:'③ Tap 📦 PACK.',serve:'④ Pick the burger on the shelf, then 🛎 SERVE.'}[p];
+}
+
+/* ===================== LOGIC PAD (compact, fixed layout: never scrolls) ===================== */
+/** Expression tokens → big readable chips; an ingredient right after NOT gets a 🚫 mark. */
+function exprHTML(tk){
+  return tk.map((t,i)=>{
+    if(ING[t]) return `<span class="tk ing${tk[i-1]==='not'?' ex':''}">${ING[t].e}</span>`;
+    if(t==='('||t===')') return `<span class="tk par">${t}</span>`;
+    return `<span class="tk gt">${GATE_NAME[t]}</span>`;
+  }).join('');
+}
+function renderPad(){
+  const c=focus(), a=avail(), el=$('#logicpad');
+  const head=sub=>`<div class="ph"><b>🧠 LOGIC PAD</b><small>${sub}</small></div>`;
+  if(!c){ el.innerHTML=head('')+'<div class="pmsg">Waiting for a customer to walk up…</div>'; renderFb(); return; }
+  let h=head('ORDER #'+pad2(c.id));
+  if(c.noLogic){ h+='<div class="pmsg">The Burger Special needs no logic yet — just cook it!<br><b style="color:var(--cy);font-size:18px">🍗 AND 🍳</b><small>(Logic starts with the next order…)</small></div>'; el.innerHTML=h; renderFb(); return; }
+  const locked=c.logicOK, n=c.tokens.length, sz=n>10?'s':n>6?'m':'l';
+  const body=n?exprHTML(c.tokens):(locked?`<b style="color:#3dff9a;font-size:18px">${c.exprStr}</b>`:'<span class="ph2">tap ingredients &amp; gates below…</span>');
+  h+=`<div class="expr ${sz} ${locked?'ok':''}">${body}</div>`;
+  h+=`<div class="crow"><button class="check ${locked?'done':''}" data-t="check" ${locked?'disabled':''} onclick="checkLogic()">${locked?'✓ VERIFIED':'✔ CHECK LOGIC'}</button>
+      <button class="pb sm" ${locked?'disabled':''} onclick="padBack()" title="Undo">⌫</button><button class="pb sm" ${locked?'disabled':''} onclick="padClear()" title="Clear">✖</button></div>`;
+  const fills=a.ing.filter(x=>x!=='bread');
+  h+='<div class="irow">'+fills.map(f=>`<button class="pb" data-t="pad:${f}" ${locked?'disabled':''} onclick="padAdd('${f}')">${ING[f].e}<small>${ING[f].n}</small></button>`).join('')+'</div>';
+  h+='<div class="grow">'+a.gates.map(g=>`<button class="pb gate" data-t="pad:${g}" ${locked?'disabled':''} onclick="padAdd('${g}')">${GATE_NAME[g]} <span style="opacity:.75">${GSYM[g]}</span></button>`).join('')+
+     (a.parens?`<button class="pb gate" data-t="pad:(" ${locked?'disabled':''} onclick="padAdd('(')">(</button><button class="pb gate" data-t="pad:)" ${locked?'disabled':''} onclick="padAdd(')')">)</button>`:'')+'</div>';
+  el.innerHTML=h; renderFb();
+}
+/** Feedback floats over the burger area (free space during the logic phase) so the pad never scrolls. */
+function renderFb(){
+  const c=focus(), f=$('#fbCard');
+  if(!c||!c.fb){ f.style.display='none'; return; }
+  f.className=c.fb.ok?'ok':'bad'; f.innerHTML=c.fb.html+'<button class="fx" onclick="dismissFb()">✕</button>'; f.style.display='block';
+}
+function dismissFb(){ const c=focus(); if(c){ c.fb=null; renderFb(); } }
+function padAdd(t){ const c=focus(); if(!c||c.logicOK||c.noLogic||c.tokens.length>=16) return; c.tokens.push(t); c.fb=null; SFX.click(); renderPad(); }
+function padBack(){ const c=focus(); if(!c||c.logicOK) return; c.tokens.pop(); c.fb=null; SFX.click(); renderPad(); }
+function padClear(){ const c=focus(); if(!c||c.logicOK) return; c.tokens=[]; c.fb=null; SFX.click(); renderPad(); }
+function recordGates(gates,ok){ gates.forEach(g=>{ const x=S.gates[g]||(S.gates[g]={t:0,o:0}); x.t++; if(ok)x.o++; }); }
+function checkLogic(){
+  const c=focus(); if(!c||c.logicOK) return;
+  if(!c.tokens.length){ c.fb={ok:false,html:'<b>Build an expression first!</b> Tap ingredients and gates.'}; renderPad(); return; }
+  let p;
+  try{ p=parseTokens(c.tokens); }
+  catch(e){ c.fb={ok:false,html:'<b>❌ '+e.message+'</b>'}; SFX.bad(); shake($('#logicpad')); renderPad(); return; }
+  const o=c.order.logicalExpression, good=equivalent(p,o);
+  recordGates(c.order.gates,good);
+  if(good){
+    c.logicOK=true; c.exprStr=str(p);
+    c.fb={ok:true,html:'<b>✅ LOGIC VERIFIED!</b> '+c.order.gates.map(g=>RULE[g]).join(' ')+' Now cook it! 🍳'};
+    SFX.ok(); renderAll();
+    setTimeout(()=>{ if(c.fb&&c.fb.ok){ c.fb=null; if(focus()===c) renderFb(); } },2600);
+  } else {
+    const d=diagnose(p,o);
+    c.fb={ok:false,html:`<b>❌ ${d.msg}</b><div class="cmp"><div>Customer requested:<code>${d.wanted}</code></div><div>You wrote:<code>${d.wrote}</code></div></div><div class="rule">💡 ${d.rule}</div>`};
+    SFX.bad(); shake($('#logicpad')); renderPad();
+  }
+}
+
+/* ===================== COOKING ===================== */
+function toggleIng(id){
+  const c=focus();
+  if(!c||!c.logicOK){ toast(c?'Check the logic first! 🧠':'No customer yet'); SFX.bad(); if(c) shake($('#logicpad')); return; }
+  const b=S.burger;
+  if(id==='bread'){
+    if(b.bread&&Object.values(b.items).some(Boolean)){ toast('Remove the fillings first'); return; }
+    b.bread=!b.bread; b.last=b.bread?'bread':null; SFX.pick();
+  } else {
+    if(!b.bread){ toast('Start with 🍞 Bread!'); SFX.bad(); return; }
+    b.items[id]=!b.items[id]; b.last=b.items[id]?id:null;
+    SFX.pick(); if(b.items[id]){ SFX.asm(); if(id==='chicken'||id==='beef'||id==='egg') SFX.sizzle(); }
+  }
+  renderBurger(); renderIngs(); renderHint(); updateButtons();
+}
+function clearBurger(){ S.burger={bread:false,items:{},last:null}; SFX.click(); renderBurger(); renderIngs(); renderHint(); updateButtons(); }
+function pack(){
+  const c=focus(), b=S.burger;
+  if(!c||!c.logicOK||S.packing) return;
+  if(!b.bread||!Object.values(b.items).some(Boolean)){ toast('Add 🍞 bread + at least one filling'); return; }
+  if(S.shelf.length>=4){ toast('Shelf is full — serve something!'); return; }
+  S.packing=true; SFX.pack(); $('#burger').classList.add('packing'); updateButtons();
+  setTimeout(()=>{
+    const item={id:S.bid++,forNum:c.id,items:{...b.items},excl:[...c.order.excludedIngredients]};
+    S.shelf.push(item); S.selShelf=item.id;
+    S.burger={bread:false,items:{},last:null}; S.packing=false;
+    $('#burger').classList.remove('packing'); renderAll();
+  },430);
+}
+
+/* ===================== SERVING ===================== */
+function serve(){
+  if(S.busy) return;
+  const c=focus(); if(!c){ toast('Pick a customer first'); return; }
+  if(!S.shelf.length){ toast('Pack a burger first'); return; }
+  let b=S.shelf.find(x=>x.id===S.selShelf);
+  if(!b){ if(S.shelf.length===1) b=S.shelf[0]; else { toast('Tap a burger on the shelf first'); SFX.bad(); return; } }
+  S.busy=true; SFX.serve();
+  const st={}; Object.keys(ING).forEach(k=>st[k]=!!b.items[k]);
+  const ok=ev(c.order.logicalExpression,st);           // real Boolean evaluation, not string matching
+  recordGates(c.order.gates,ok);
+  S.served++;
+  S.shelf=S.shelf.filter(x=>x!==b); S.selShelf=null; renderShelf(); updateButtons();
+  flyBurger(c,()=>{ S.busy=false; if(ok) serveCorrect(c); else serveWrong(c,b); updateButtons(); });
+}
+/** The packed burger flies from the shelf to the customer. */
+function flyBurger(c,cb){
+  const f=$('#shelf').getBoundingClientRect(), t=c.el.getBoundingClientRect();
+  const e=document.createElement('div'); e.className='coin'; e.textContent='🍔'; e.style.fontSize=(30*GS)+'px';
+  const fx=f.left+f.width/2, fy=f.top+f.height/2;
+  e.style.left=fx+'px'; e.style.top=fy+'px'; document.body.appendChild(e);
+  requestAnimationFrame(()=>{ e.style.transition='transform .55s cubic-bezier(.4,0,.2,1)'; e.style.transform=`translate(calc(-50% + ${t.left+t.width/2-fx}px),calc(-50% + ${t.top+t.height/2-fy}px)) scale(.9)`; });
+  setTimeout(()=>{ e.remove(); cb(); },580);
+}
+function serveCorrect(c){
+  const f=c.pat/c.patMax, perfect=f>.5||S.mode==='tutorial';
+  S.combo++; S.correct++; S.rep=Math.min(5,S.rep+.1);
+  const reward=10+2*c.order.difficulty+(S.mode==='tutorial'?0:Math.round(f*5))+Math.min(S.combo-1,5);
+  S.money+=reward; S.score+=reward*10; S.times.push(S.clock-c.born);
+  banner(`✅ ORDER CORRECT<br><span style="color:#ffe066">+$${reward}</span>${perfect?'<br><small>⭐ PERFECT SERVICE</small>':''}${S.combo>=3?`<br><small>🔥 COMBO ×${S.combo}</small>`:''}`,1500);
+  SFX.happy(); setTimeout(SFX.coin,250); flyCoins(c);
+  if(c.el) c.el.querySelector('.cm').textContent='🤩';
+  removeCustomer(c.id,'happy');
+  if(S.mode==='tutorial'){ S.tut.step++; S.tut.sub=0; if(S.tut.step>=TUT.length) setTimeout(tutDone,1500); else S.tutWait=1.8; }
+}
+function serveWrong(c,b){
+  S.wrong++; S.combo=0;
+  if(S.mode==='day'){ S.money=Math.max(0,S.money-5); S.rep=Math.max(0,S.rep-.3); c.pat=Math.max(.5,c.pat-c.patMax*.2); }
+  c.tutErr=true; c.mood='😕'; c.moodT=2;
+  shake($('#app')); SFX.bad(); setTimeout(SFX.angry,200);
+  const served=FILLS_ORDER().filter(k=>b.items[k]);
+  const e=c.order.logicalExpression, lines=[];
+  c.order.excludedIngredients.filter(x=>b.items[x]).forEach(x=>lines.push(`🚫 ${ING[x].e} was NOT allowed, but it was in the burger.`));
+  c.order.requiredIngredients.filter(x=>!b.items[x]&&c.order.allowedCombinations.length&&!c.order.allowedCombinations.some(cb=>!cb.length)).slice(0,2).forEach(x=>lines.push(`${ING[x].e} was missing.`));
+  openModal(`<h2>❌ WRONG ORDER</h2>
+    <div style="font-weight:700">Customer wanted:</div><div class="cmpbox" style="font-size:22px;background:var(--navy);color:#fff">${str(e)}</div>
+    <div style="font-weight:700">You served:</div><div class="cmpbox" style="font-size:22px;background:#3b1420;border-color:#ff6b81;color:#fff">${served.length?served.map(k=>ING[k].e).join(' AND '):'🍞 only'}</div>
+    ${lines.length?`<div class="lesson">${lines.join('<br>')}</div>`:''}
+    <div class="lesson" style="margin-top:8px;background:var(--navy);color:#ffe28a">💡 ${c.order.gates.map(g=>RULE[g]).join('<br>')}</div>
+    ${S.mode==='day'?'<div style="margin-top:8px;font-weight:800;color:#c1121f">−$5 penalty · customer is less patient</div>':''}
+    <button class="btn orange" onclick="closeModal();renderAll()">OK, I'll fix it!</button>`);
+  renderAll();
+}
+function flyCoins(c){
+  const src=(c&&c.el)?c.el.getBoundingClientRect():$('#street').getBoundingClientRect(), mo=$('#moneyPill').getBoundingClientRect();
+  const sx=src.left+src.width/2, sy=src.top+src.height/2;
+  const dx=mo.left+mo.width/2-sx, dy=mo.top+mo.height/2-sy;
+  for(let i=0;i<7;i++){
+    const el=document.createElement('div'); el.className='coin'; el.textContent='🪙'; el.style.fontSize=(24*GS)+'px';
+    el.style.left=(sx+(Math.random()*30-15)*GS)+'px'; el.style.top=sy+'px';
+    document.body.appendChild(el);
+    requestAnimationFrame(()=>{ el.style.transition=`transform .8s ${i*70}ms cubic-bezier(.5,-.2,.6,1),opacity .25s ${.75+i*.07}s`; el.style.transform=`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(.5)`; el.style.opacity='0'; });
+    setTimeout(()=>{el.remove(); if(i===0)SFX.coin();},1500);
+  }
+  setTimeout(renderTop,800);
+}
+
+/* ===================== GUIDED TUTORIAL (spotlight / coach marks) ===================== */
+/* Each tutorial customer has a list of steps. A step highlights ONE target (everything else is dimmed and
+   blocked), explains it in the mentor card, and completes when its done() test passes (or on "Got it"). */
+function burgerValid(){            // does the current burger satisfy the focused customer's real Boolean order?
+  const c=focus(), b=S.burger; if(!c||!b.bread||!Object.values(b.items).some(Boolean)) return false;
+  const st={}; Object.keys(ING).forEach(k=>st[k]=!!b.items[k]);
+  return ev(c.order.logicalExpression,st);
+}
+const stArrived=()=>{ const c=focus(); return !!(c&&c.arrived); };
+const stWait=txt=>({target:'#street',wait:true,text:txt,done:stArrived});
+const stInfo=(target,txt)=>({target,text:txt});
+const stIng=(id,txt)=>({target:`[data-t="ing:${id}"]`,text:txt,done:()=>id==='bread'?S.burger.bread:!!S.burger.items[id]});
+const stPad=(id,n,txt)=>({target:`[data-t="pad:${id}"]`,text:txt,done:()=>{ const c=focus(); return !!(c&&c.tokens.length>=n&&c.tokens[n-1]===id); }});
+const stCheck=txt=>({target:'[data-t="check"]',text:txt||'Tap ✔ <b>CHECK LOGIC</b>!',done:()=>{ const c=focus(); return !!(c&&c.logicOK); }});
+const stFree=txt=>({target:'#logicpad',soft:true,text:txt,done:()=>{ const c=focus(); return !!(c&&c.logicOK); }});
+const stBuild=txt=>({target:'#counter',text:txt,done:burgerValid});
+const stPack=txt=>({target:'#packBtn',text:txt||'📦 Tap <b>PACK</b> to wrap it!',done:()=>S.packing||S.shelf.length>0});
+const stServe=txt=>({target:'#serveBtn',text:txt||'🛎 Tap <b>SERVE</b> to hand it over!',done:()=>false});   // ends when the order changes
+TUT[0].steps=[
+  stWait('🚶 A customer is walking up to your stall…'),
+  stInfo('#bubble','🗣 This is the customer\'s <b>ORDER</b>. A “Burger Special” is 🍞 bread + 🍗 chicken + 🍳 egg.'),
+  stInfo('.cust.f','👀 The bar above their head is <b>PATIENCE</b>. Serve before it runs out! (No rush in the tutorial.)'),
+  stInfo('#tray','🧺 These are your <b>INGREDIENTS</b>. Tap one to add it to the burger.'),
+  stIng('bread','Start with 🍞 <b>BREAD</b> — every burger needs it.'),
+  stIng('chicken','Add the 🍗 <b>CHICKEN</b>.'),
+  stIng('egg','And the 🍳 <b>EGG</b>.'),
+  stPack('✅ Burger ready! Tap 📦 <b>PACK</b> to wrap it.'),
+  stInfo('#shelf','🛍 Packed burgers wait on the <b>WAITING SHELF</b>. Yours is already selected (green).'),
+  stServe('Now tap 🛎 <b>SERVE</b> to give it to the customer!')
+];
+TUT[1].steps=[
+  stWait('🚶 Next customer!'),
+  stInfo('#bubble','🗣 Customers talk normally. <b>You</b> turn their words into LOGIC.<br>“chicken <b>and</b> egg” → 🍗 AND 🍳'),
+  stInfo('#logicpad','🧠 This is the <b>LOGIC PAD</b>. Write the logic and pass <b>CHECK LOGIC</b> before you can cook. No guessing!'),
+  stPad('chicken',1,'Tap 🍗 <b>CHICKEN</b> first.'),
+  stPad('and',2,'<b>AND</b> = BOTH must be in the burger. Tap AND.'),
+  stPad('egg',3,'Now 🍳 <b>EGG</b>. You wrote: 🍗 AND 🍳'),
+  stCheck(),
+  stBuild('✅ Verified! Now cook it: 🍞 + 🍗 + 🍳 — <b>both</b> fillings (that is what AND means).'),
+  stPack(), stServe()
+];
+TUT[2].steps=[
+  stWait('🚶 Another customer!'),
+  stInfo('#bubble','😈 Same order again — but this time we make a <b>mistake on purpose</b>. Mistakes teach the most!'),
+  stFree('Write 🍗 AND 🍳 again (tap 🍗, AND, 🍳) then <b>CHECK LOGIC</b>.'),
+  {target:'#counter',text:'😈 Build it <b>wrong</b>: only 🍞 + 🍗.<br><b>Leave out the egg!</b>',done:()=>{ const b=S.burger; return !!(b.bread&&b.items.chicken&&!Object.keys(b.items).some(k=>k!=='chicken'&&b.items[k])); }},
+  stPack('📦 PACK it (even though it is wrong!)'),
+  {target:'#serveBtn',text:'🛎 <b>SERVE</b> it and see what happens…',done:()=>{ const c=focus(); return !!(c&&c.tutErr); }},
+  stBuild('❌ AND needs <b>BOTH</b>. Now cook it <b>right</b>: 🍞 + 🍗 + 🍳'),
+  stPack(), stServe()
+];
+TUT[3].steps=[
+  stWait('🚶 New customer!'),
+  stInfo('#bubble','“Without sauce” means <b>DO NOT include</b> the sauce. That is the <b>NOT</b> gate!'),
+  stInfo('[data-t="pad:not"]','🆕 New gate: <b>NOT (¬)</b> = DO NOT INCLUDE.<br>New ingredients too: 🥫 sauce, 🥬 veg.'),
+  stPad('not',1,'Tap <b>NOT</b>.'),
+  stPad('sauce',2,'Then what to leave out: 🥫 <b>SAUCE</b>. You wrote: NOT 🥫'),
+  stCheck(),
+  stBuild('Any filling works — but see the 🚫 on 🥫? <b>No sauce!</b> Build 🍞 + a filling.'),
+  stPack(), stServe()
+];
+TUT[4].steps=[
+  stWait('🚶 Next customer!'),
+  stInfo('#bubble','NOT works on <b>any</b> ingredient. This time: no 🥬 <b>vegetables</b>.'),
+  stPad('not',1,'Tap <b>NOT</b>.'),
+  stPad('veg',2,'Then 🥬 <b>VEG</b>. You wrote: NOT 🥬'),
+  stCheck(),
+  stBuild('Sauce is fine this time — just <b>no 🥬</b>!'),
+  stPack(), stServe()
+];
+TUT[5].steps=[
+  stWait('🚶 Next customer!'),
+  stInfo('#bubble','“chicken <b>or</b> egg” → 🍗 OR 🍳'),
+  stInfo('[data-t="pad:or"]','🆕 <b>OR (∨)</b> = AT LEAST ONE.<br>🍗 only ✅ · 🍳 only ✅ · both ✅'),
+  stPad('chicken',1,'Tap 🍗 <b>CHICKEN</b>.'),
+  stPad('or',2,'Tap <b>OR</b>.'),
+  stPad('egg',3,'Then 🍳 <b>EGG</b>.'),
+  stCheck(),
+  stBuild('One is enough! Try just 🍗, just 🍳, or both.'),
+  stPack(), stServe()
+];
+TUT[6].steps=[
+  stWait('🚶 Last tutorial customer!'),
+  stInfo('#bubble','Final order! “chicken or egg, but no sauce” = <b>( 🍗 OR 🍳 ) AND NOT 🥫</b>'),
+  stInfo('[data-t="pad:("]','<b>( ) BRACKETS</b> group things together. Use them when you mix different gates.'),
+  stInfo('#hintBtn','💡 Stuck? <b>HINT</b> shows the logic in the bubble — free here, $5 in real shifts.'),
+  stFree('🎯 <b>Your turn!</b> Build the logic yourself, then CHECK LOGIC.'),
+  stBuild('Cook it: 🍞 + 🍗 and/or 🍳 — <b>no sauce</b>!'),
+  stPack(), stServe()
+];
+
+let coachKey='', coachGeo='';
+const coachTotal=()=>TUT.reduce((n,o)=>n+(o.steps?o.steps.length:0),0);
+function coachIndex(){ let n=0; for(let i=0;i<S.tut.step&&i<TUT.length;i++) n+=TUT[i].steps.length; return n+(S.tut.sub|0)+1; }
+function coachNext(){ S.tut.sub=(S.tut.sub|0)+1; coachKey=''; SFX.click(); }
+function coachSkip(){ SAVE.unlocked=Math.max(SAVE.unlocked,1); persist(); $('#coach').classList.add('hidden'); startGame('day',1); }
+function coachPlace(card,r,fing){
+  const vw=innerWidth, vh=innerHeight, cw=card.offsetWidth, ch=card.offsetHeight, m=12, f=fing?36:0;
+  const cx=(r.l+r.r)/2, cy=(r.t+r.b)/2;
+  const spots=[[r.r+m,cy-ch/2],[r.l-cw-m,cy-ch/2],[cx-cw/2,r.b+m+f],[cx-cw/2,r.t-ch-m-f]];
+  const fit=(x,y)=>({x:Math.max(6,Math.min(vw-cw-6,x)),y:Math.max(6,Math.min(vh-ch-6,y))});
+  const hit=p=>p.x<r.r+4&&p.x+cw>r.l-4&&p.y<r.b+4&&p.y+ch>r.t-4;
+  let pick=null; for(const [x,y] of spots){ const p=fit(x,y); if(!hit(p)){ pick=p; break; } }
+  if(!pick) pick=fit(vw/2-cw/2,vh-ch-8);
+  card.style.left=pick.x+'px'; card.style.top=pick.y+'px';
+}
+/** Runs every frame: finds the current step, spotlights its target and positions the mentor card. */
+function coachTick(){
+  const L=$('#coach');
+  if(S.mode!=='tutorial'||!S.running||S.modal||S.paused||S.portrait||S.busy){ L.classList.add('hidden'); return; }
+  const steps=(TUT[S.tut.step]||{}).steps||[];
+  let sub=S.tut.sub|0, st=steps[sub];
+  while(st&&st.done&&st.done()){ sub++; st=steps[sub]; }
+  S.tut.sub=sub;
+  if(!st){ L.classList.add('hidden'); return; }
+  L.classList.remove('hidden');
+  const key=S.tut.step+':'+sub, isNew=key!==coachKey, card=$('#cCard');
+  if(isNew){
+    coachKey=key; coachGeo='';
+    $('#cText').innerHTML=st.text; $('#cStep').textContent='Step '+coachIndex()+'/'+coachTotal();
+    $('#cBar i').style.width=(100*coachIndex()/coachTotal())+'%';
+    $('#cNext').style.display=st.done?'none':'inline-block';
+    card.classList.remove('pop'); void card.offsetWidth; card.classList.add('pop');
+  }
+  let el=null; try{ el=document.querySelector(st.target); }catch(e){}
+  if(!el||!el.getBoundingClientRect().width) el=document.querySelector('#play');
+  const b=el.getBoundingClientRect(), pd=6, vw=innerWidth, vh=innerHeight;
+  const r={l:Math.max(0,b.left-pd),t:Math.max(0,b.top-pd),r:Math.min(vw,b.right+pd),b:Math.min(vh,b.bottom+pd)};
+  const geo=[key,r.l|0,r.t|0,r.r|0,r.b|0,vw,vh].join();
+  if(geo===coachGeo) return; coachGeo=geo;
+  const px=(e,l,t,w,h)=>{ e.style.left=l+'px'; e.style.top=t+'px'; e.style.width=Math.max(0,w)+'px'; e.style.height=Math.max(0,h)+'px'; };
+  const hard=!st.soft;
+  ['cbT','cbB','cbL','cbR'].forEach(id=>$('#'+id).style.display=hard?'block':'none');
+  if(hard){ px($('#cbT'),0,0,vw,r.t); px($('#cbB'),0,r.b,vw,vh-r.b); px($('#cbL'),0,r.t,r.l,r.b-r.t); px($('#cbR'),r.r,r.t,vw-r.r,r.b-r.t); }
+  const hole=$('#cHole'); hole.style.display=(hard&&(!st.done||st.wait))?'block':'none'; px(hole,r.l,r.t,r.r-r.l,r.b-r.t);   // info/wait steps: the target itself is not clickable
+  px($('#cRing'),r.l,r.t,r.r-r.l,r.b-r.t);
+  const small=(r.r-r.l)*(r.b-r.t)<0.25*vw*vh, fing=$('#cFinger'), showF=!!st.done&&!st.wait&&small;
+  fing.style.display=showF?'block':'none';
+  if(showF){ const below=r.b+40<vh; fing.textContent=below?'👆':'👇'; fing.style.left=((r.l+r.r)/2-15)+'px'; fing.style.top=(below?r.b+2:r.t-36)+'px'; }
+  coachPlace(card,r,showF);
+}
+
+/* ===================== MAIN LOOP ===================== */
+let last=0;
+function frame(t){
+  const dt=Math.min(.1,(t-last)/1000||0); last=t;
+  try{
+    if(S.running&&!S.paused&&!S.modal&&!S.portrait) update(dt);
+    if(!S.paused&&!S.portrait) animateExiting(dt);
+    coachTick();
+  }catch(e){ console.error(e); }
+  requestAnimationFrame(frame);          // never let one error stop the loop
+}
+function update(dt){
+  S.clock+=dt;
+  if(S.mode==='tutorial'){
+    if(S.tutWait>0){ S.tutWait-=dt; if(S.tutWait<=0 && S.tut.step<TUT.length) spawnTut(); }
+  } else {
+    S.time-=dt;
+    if(S.time<=0){ S.time=0; renderTop(); endDay(); return; }
+    S.spawnT-=dt;
+    if(S.spawnT<=0 && S.customers.length<DAYS[S.day].maxQ){ spawnCustomer(); S.spawnT=DAYS[S.day].spawn*(.8+Math.random()*.4); }
+    const tp=$('#timePill'), tt='⏱ '+fmtT(S.time); if(tp.textContent!==tt) tp.textContent=tt;
+  }
+  moveCustomers(dt);
+}
+function customerLeaves(c){
+  S.lost++; S.combo=0; S.rep=Math.max(0,S.rep-.4);
+  banner('😡 Customer left!',1100,'bad'); SFX.angry(); shake($('#app'));
+  removeCustomer(c.id,'angry');
+}
+
+/* ===================== DAY END / REPORTS ===================== */
+function tutDone(){
+  SAVE.unlocked=Math.max(SAVE.unlocked,1); persist(); S.running=false; SFX.done();
+  openModal(`<h2>🎓 TUTORIAL COMPLETE!</h2><div class="badge">👨‍🍳🍔</div>
+    <div class="lesson">✓ Cooked a burger<br>✓ Learned AND, NOT and OR<br>✓ Learned from a mistake<br>✓ Wrote a mixed request on your own</div>
+    <button class="btn big orange" onclick="closeModal();startGame('day',1)">▶ START DAY 1</button>`);
+}
+function endDay(){
+  S.running=false;
+  const pass=S.correct>=3, g=S.gates;
+  GATE_ORDER.forEach(k=>{ if(g[k]){ const m=SAVE.mastery[k]||(SAVE.mastery[k]={t:0,o:0}); m.t+=g[k].t; m.o+=g[k].o; } });
+  const avg=S.times.length?S.times.reduce((a,b)=>a+b,0)/S.times.length:0;
+  const rec={money:S.money,served:S.served,correct:S.correct,wrong:S.wrong,rating:+S.rep.toFixed(1)};
+  const prev=SAVE.best[S.day]; if(!prev||rec.money>=prev.money) SAVE.best[S.day]=rec;
+  recordRun(rec,pass);                                   // totals + leaderboard stats
+  if(pass) SAVE.unlocked=Math.max(SAVE.unlocked,S.day+1);
+  persist(); SFX.done();
+  const d=DAYS[S.day], nxt=DAYS[S.day+1];
+  const pct=k=>g[k]?Math.round(100*g[k].o/g[k].t):null;
+  const bars=GATE_ORDER.filter(k=>g[k]).map(k=>`<div class="bar"><b>${GATE_NAME[k]}</b><i><u style="width:${pct(k)}%"></u></i>${pct(k)}%</div>`).join('');
+  const lessons=d.focus.map(k=>{ const p=pct(k); return p===null?'':(p>=70?`✓ Learned ${GATE_NAME[k]} — ${RULE[k]}`:`↻ Keep practising ${GATE_NAME[k]} — ${RULE[k]}`); }).filter(Boolean);
+  d.lesson.forEach(l=>lessons.push('• '+l));
+  openModal(`<h2>DAY ${S.day} ${pass?'COMPLETE':'ENDED'}</h2>
+    <div style="font-weight:800;color:${pass?'#138045':'#c1121f'}">${pass?'The stall is closed — great shift!':'Serve at least 3 orders correctly to unlock the next day. Try again!'}</div>
+    <div class="stat"><div>💵 Money Earned<span>$${S.money}</span></div><div>🍔 Burgers Served<span>${S.served}</span></div>
+      <div>✅ Correct Orders<span>${S.correct}</span></div><div>❌ Wrong Orders<span>${S.wrong}</span></div>
+      <div>⭐ Customer Rating<span>${S.rep.toFixed(1)}</span></div><div>⏱ Avg Serve Time<span>${avg?avg.toFixed(1)+'s':'–'}</span></div>
+      ${S.lost?`<div>😡 Customers Left<span>${S.lost}</span></div>`:''}</div>
+    ${rankLine()}
+    <div class="bars"><b>LOGIC PERFORMANCE</b>${bars||'<div class="none">No logic orders finished.</div>'}</div>
+    <div class="lesson"><b>TODAY'S LESSON</b><br>${lessons.join('<br>')}</div>
+    ${pass&&nxt?(nxt.newI.length?`<div class="unlock"><div class="big">${nxt.newI.map(i=>ING[i].e).join(' ')}</div>NEW INGREDIENT UNLOCKED<br>${nxt.newI.map(i=>ING[i].n.toUpperCase()).join(' + ')}</div>`:'')+(nxt.newG.length?`<div class="unlock">NEW LOGIC GATE UNLOCKED<br>${nxt.newG.map(k=>GATE_NAME[k]).join(' + ')}</div>`:''):''}
+    <div>${pass&&S.day!==8?`<button class="btn orange" onclick="startGame('day',${S.day+1})">▶ NEXT DAY${S.day>=8?' ♾':''}</button>`:''}
+    ${pass&&S.day===8?`<button class="btn orange" onclick="finalReport()">🏆 FINAL REPORT</button><button class="btn orange" onclick="startGame('day',9)">♾ DAY 9 · ENDLESS</button>`:''}
+    <button class="btn green" onclick="startGame('day',${S.day})">↻ RETRY</button>
+    <button class="btn cyan" onclick="openBoard('end')">🏆 BOARD</button>
+    <button class="btn" onclick="closeModal();go('days')">☰ MENU</button></div>`,'wide');
+  if(pass&&nxt&&(nxt.newI.length||nxt.newG.length)) setTimeout(SFX.unlock,700);
+}
+function finalReport(){
+  let m=0,sv=0,co=0,wr=0,rt=0,n=0;
+  for(let i=1;i<=8;i++){ const b=SAVE.best[i]; if(b){ m+=b.money; sv+=b.served; co+=b.correct; wr+=b.wrong; rt+=b.rating; n++; } }
+  const bars=GATE_ORDER.map(k=>{ const x=SAVE.mastery[k]; const p=x&&x.t?Math.round(100*x.o/x.t):0; return `<div class="bar"><b>${GATE_NAME[k]}</b><i><u style="width:${p}%"></u></i>${p}%</div>`; }).join('');
+  SFX.done(); setTimeout(SFX.unlock,600);
+  openModal(`<h2>🏆 LOGIC BURGER MASTER</h2><div class="badge">👨‍🍳🍔</div><div style="font-size:60px">🏆</div>
+    <div class="stat"><div>💵 Money Earned<span>$${m}</span></div><div>🍔 Burgers Served<span>${sv}</span></div>
+      <div>✅ Correct Orders<span>${co}</span></div><div>❌ Wrong Orders<span>${wr}</span></div>
+      <div>⭐ Customer Rating<span>${n?(rt/n).toFixed(1):'–'}</span></div></div>
+    <div class="bars"><b>LOGIC MASTERY</b>${bars}</div>
+    <div class="lesson">You turned customers' words into Boolean logic — and logic into burgers. Cook. Think. Connect. Serve!</div>
+    <button class="btn orange" onclick="startGame('day',9)">♾ KEEP GOING — DAY 9</button>
+    <button class="btn cyan" onclick="openBoard('menu')">🏆 Leaderboard</button>
+    <button class="btn" onclick="closeModal();go('menu')">MAIN MENU</button>`,'wide');
+}
+
+/* ===================== PAUSE MENU & GUIDE ===================== */
+function openPause(){
+  S.paused=true;
+  openModal(`<h2>☰ PAUSED</h2>
+    <button class="btn big green" onclick="closePause()">▶ RESUME</button><br>
+    <button class="btn" onclick="closePause();startGame(S.mode,S.day)">↻ Restart ${S.mode==='tutorial'?'Tutorial':'Day'}</button>
+    <button class="btn cyan" onclick="openGuide(true)">📖 Guide</button>
+    <button class="btn cyan" onclick="openBoard('pause')">🏆 Leaderboard</button><button class="btn cyan" onclick="openProfile('pause')">👤 Profile</button><br>
+    <button class="btn sm" onclick="toggleSound();this.textContent=AU.on?'🔊 Sound ON':'🔇 Sound OFF'">${AU.on?'🔊 Sound ON':'🔇 Sound OFF'}</button>
+    <button class="btn sm" onclick="toggleFS()">⛶ Fullscreen</button><br>
+    ${S.mode==='tutorial'?`<button class="btn sm" onclick="SAVE.unlocked=Math.max(SAVE.unlocked,1);persist();closePause();startGame('day',1)">⏭ Skip tutorial</button>`:''}
+    <button class="btn sm" onclick="closePause();go('menu')">🏠 Main Menu</button>
+    <div class="none">💡 Tip: tap a burger on the shelf, pick the customer in the queue, then SERVE.</div>`);
+}
+function closePause(){ S.paused=false; closeModal(); }
+const GINFO={
+  and:{sym:'∧',form:'A ∧ B',s:'BOTH',x:'🍗 AND 🍳  =  🍗 ∧ 🍳 → you need both in the burger.'},
+  or:{sym:'∨',form:'A ∨ B',s:'ONE OR BOTH',x:'🍗 OR 🍳  =  🍗 ∨ 🍳 → at least one. Both is fine too.'},
+  not:{sym:'¬',form:'¬A',s:'EXCLUDE',x:'NOT 🥫  =  ¬🥫 → the sauce must be left out.'},
+  nand:{sym:'¬∧',form:'¬(A ∧ B)',s:'NOT BOTH',x:'🍗 NAND 🍳  =  ¬(🍗 ∧ 🍳) → anything except having both together.'},
+  nor:{sym:'¬∨',form:'¬(A ∨ B)',s:'NEITHER',x:'🍗 NOR 🍳  =  ¬(🍗 ∨ 🍳) → neither one is allowed.'},
+  xor:{sym:'⊕',form:'A ⊕ B',s:'EXACTLY ONE',x:'🍗 XOR 🍳  =  🍗 ⊕ 🍳 → one, but not both, not none.'}
+};
+function guideHTML(){
+  let h='<h2 style="color:var(--cy)">📖 LOGIC GUIDE</h2>';
+  GATE_ORDER.forEach(g=>{
+    const un=g==='not';
+    h+=`<div class="gcard"><div class="gh"><b>${GATE_NAME[g]}</b><b class="gsym">${GINFO[g].sym}</b><span>${GINFO[g].s}</span><code class="gform">${GINFO[g].form}</code></div><div>${GINFO[g].x}</div>
+      <table class="tt"><tr>${un?'<th>🥫</th>':'<th>🍗</th><th>🍳</th>'}<th>result</th></tr>`;
+    const rows=un?[[0],[1]]:[[0,0],[0,1],[1,0],[1,1]];
+    rows.forEach(r=>{
+      const node=un?NOT(V('sauce')):bin(g)(V('chicken'),V('egg'));
+      const stt={sauce:!!r[0],chicken:!!r[0],egg:!!r[1]};
+      h+='<tr>'+r.map(v=>`<td>${v?'✔ in':'✘ out'}</td>`).join('')+`<td>${ev(node,stt)?'✅':'❌'}</td></tr>`;
+    });
+    h+='</table></div>';
+  });
+  h+=`<div class="cmpbox"><b>OR vs XOR</b><br>OR (∨): 🍗 only ✅ · 🍳 only ✅ · both ✅ · neither ❌ → <b>one or both</b><br>XOR (⊕): 🍗 only ✅ · 🍳 only ✅ · both ❌ · neither ❌ → <b>exactly one</b></div>
+   <div class="cmpbox">Use ( ) when mixing gates: <b>(🍗 AND 🧀) OR 🍳</b> = <b>(🍗 ∧ 🧀) ∨ 🍳</b></div>`;
+  return h;
+}
+function openGuide(inGame){
+  const wasModal=S.modal&&inGame;
+  const back=inGame&&S.running?`openPause()`:`closeModal()`;
+  openModal(guideHTML()+`<button class="btn" onclick="${inGame&&S.mode==='day'&&S.time===DAYS[S.day].time&&S.clock<1?'closeModal()':back}">${inGame?'◀ BACK':'CLOSE'}</button>`,'dark wide');
+}
+
+/* ===================== INIT ===================== */
+$('#menuB').innerHTML=burgerHTML({bread:true,items:{veg:1,chicken:1,egg:1,sauce:1}},null);
+$('#sndBtn').textContent=AU.on?'🔊':'🔇';
+document.addEventListener('pointerdown',()=>{ ac(); AU.music=true; },{once:true});
+window.addEventListener('keydown',e=>{ if(e.key==='Escape'&&S.running&&!S.modal) openPause(); });
+window.addEventListener('resize',onResize); window.addEventListener('orientationchange',()=>setTimeout(onResize,200));
+if(window.visualViewport) window.visualViewport.addEventListener('resize',onResize);
+document.addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('gesturestart',e=>e.preventDefault());
+updatePlayerUI();
+if(!hasPlayer()) openRegister(false);          // first launch: register a name / open the stall
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
